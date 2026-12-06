@@ -143,7 +143,7 @@ const S: Dict = {
   "endless.nodeBonus": ["EACH COMPUTER", "ЗА КАЖДЫЙ КОМПЬЮТЕР"],
   "endless.perComputer": ["+$50 / COMPUTER", "+$50 / КОМПЬЮТЕР"],
   "endless.earnedEvent": ["Endless reward: +${amount}", "Награда бесконечного режима: +${amount}"],
-  "endless.popupHint": ["Every open window drains −20 HP/s! Boss: smash ×2 · Encrypted: close via ✕.", "Каждое открытое окно — −20 HP/с! Босс: разбей ×2 · Шифр: закрой по ✕."],
+  "endless.popupHint": ["3+ open windows = −20 HP/s! Boss: smash ×2 · Encrypted: close via ✕.", "3+ открытых окна — −20 HP/с! Босс: разбей ×2 · Шифр: закрой по ✕."],
 
   "dox.title": ["DOX PROTOCOL", "ПРОТОКОЛ DOX"],
   "dox.seal": ["ENCRYPTED NODE / TERMINAL ACCESS", "ЗАШИФРОВАННЫЙ УЗЕЛ / ТЕРМИНАЛ"],
@@ -468,7 +468,7 @@ const S: Dict = {
   "combat.dash": ["SLIDE", "СЛАЙД"],
   "combat.dashKey": ["SPACE / SHIFT", "ПРОБЕЛ / SHIFT"],
   "combat.popups": ["ICE WINDOWS", "ОКНА ЗАЩИТЫ"],
-  "combat.popupsWarning": ["CLOSE THEM · EVERY WINDOW = −20 HP/S", "ЗАКРЫВАЙ ИХ · КАЖДОЕ ОКНО = −20 HP/С"],
+  "combat.popupsWarning": ["CLOSE THEM · 3+ WINDOWS = −20 HP/S", "ЗАКРЫВАЙ ИХ · 3+ ОКНА = −20 HP/С"],
   "combat.popupsSafe": ["NO WINDOWS ACTIVE", "ОКОН НЕТ"],
   "combat.stable": ["YOU ARE CENTRED · THE SECTOR MOVES", "ТЫ В ЦЕНТРЕ · ДВИГАЕТСЯ СЕКТОР"],
 

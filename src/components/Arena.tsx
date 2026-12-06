@@ -1718,16 +1718,17 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           game.particles.splice(0, game.particles.length - Q.maxParticles);
         }
 
-        // Protected nodes spam hostile windows — both kinds are deadly now:
-        // EVERY open window drains 20 HP/s. Close (✕) or smash them at once.
+        // Protected nodes spam hostile windows — both kinds are dangerous:
+        // 3+ open windows drain 20 HP/s. Close (✕) or smash them below three.
         let dotActive = false;
         if (target.kind === "encrypted" || target.kind === "boss") {
           const isBoss = target.kind === "boss";
           const maxWindows = isBoss ? 8 : 9;
           nextPopupAt.current -= dt;
           const openCount = popupsRef.current.length;
-          if (openCount > 0) {
-            game.hp = Math.max(0, game.hp - 20 * openCount * dt);
+          // The swarm only bites at 3+ windows: then it drains 20 HP/s total.
+          if (openCount >= 3) {
+            game.hp = Math.max(0, game.hp - 20 * dt);
             game.shake = Math.max(game.shake, 1.6);
             dotActive = true;
           }
@@ -1945,7 +1946,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           <b><i>{String(hud.enemies).padStart(2, "0")}</i> / {String(Math.max(hud.totalEnemies, hud.enemies)).padStart(2, "0")}</b>
           {bossTotal > 0 && <em className="boss-indicator">{t(lang, "arena.bossCount", { count: bossTotal })}</em>}
           {(target.kind === "encrypted" || target.kind === "boss") && (
-            <div className={`popup-counter ${openPopupCount > 0 ? "is-danger" : ""}`}>
+            <div className={`popup-counter ${openPopupCount >= 3 ? "is-danger" : ""}`}>
               <span className="popup-counter-label">{t(lang, "combat.popups")} {openPopupCount}/{target.kind === "boss" ? 8 : 9}</span>
               <span className="popup-counter-pips">{Array.from({ length: target.kind === "boss" ? 8 : 9 }, (_, i) => <i key={i} className={i < openPopupCount ? "is-filled" : ""} />)}</span>
             </div>
