@@ -1,0 +1,29 @@
+{
+  "name": "NIGHTWIRE/NET — Anomaly Division",
+  "short_name": "NIGHTWIRE",
+  "description": "Изолированная 2D-игра: сканируй сеть, взламывай машины, зачищай узлы и прокачивай оперативника.",
+  "id": "nightwire-net",
+  "start_url": ".",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#080b10",
+  "theme_color": "#080b10",
+  "categories": ["games", "entertainment"],
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
