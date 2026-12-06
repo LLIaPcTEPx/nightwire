@@ -16,8 +16,9 @@ import AccountPanel from "./components/AccountPanel";
 import LeaderboardPanel from "./components/LeaderboardPanel";
 import EndlessMode from "./components/EndlessMode";
 import { checkServer, fetchProgress, loadSession, pushProgress, type AccountSession } from "./game/accounts";
+import { POTIONS, refreshShopStock, usePotionEffects } from "./game/potions";
 import { useAppShell } from "./appShell";
-import type { ActivityEvent, HackedComputerRecord, NetworkNode, SaveData } from "./game/types";
+import type { ActivityEvent, HackedComputerRecord, NetworkNode, PotionId, SaveData } from "./game/types";
 
 function createEvent(message: string, tone: ActivityEvent["tone"] = "neutral"): ActivityEvent {
   return {
@@ -415,11 +416,14 @@ function App() {
   const [syncing, setSyncing] = useState(false);
   const [iceTeamOpen, setIceTeamOpen] = useState(false);
   const [inEndless, setInEndless] = useState(false);
+  const [fury, setFury] = useState(false);
   const pendingEndless = useRef(false);
   const autoSync = useRef(false);
   const offlineSession = useRef(false);
   const bootSession = useRef<AccountSession | null>(session);
   const bootHydrated = useRef(false);
+  // Normal-mode potion runtime (shared across every fight, like the belt itself).
+  const potionRuntime = usePotionEffects();
 
   useEffect(() => { void checkServer().then(setCloudReady); }, []);
 
@@ -457,7 +461,9 @@ function App() {
   async function handleSession(next: AccountSession | null) {
     setSession(next);
     if (!next) { autoSync.current = false; return; }
+    // Signing in is one of the two ways to leave offline mode.
     offlineSession.current = false;
+    setPlayMode(null);
     autoSync.current = false;
     setToast(t(lang, "account.welcome", { name: next.nickname }));
     setAccountOpen(false);
@@ -500,6 +506,11 @@ function App() {
 
   async function uploadProgress() {
     if (!session) return;
+    // Offline runs are never ranked — nothing leaves this machine.
+    if (offlineSession.current) {
+      setToast(t(lang, "leaderboard.offlineNote"));
+      return;
+    }
     setSyncing(true);
     try {
       await pushProgress(session, save);
@@ -550,6 +561,19 @@ function App() {
     }
   }, [save]);
 
+  // The merchant rerolls his shelf every 5 minutes — even while the shop is closed.
+  useEffect(() => {
+    const check = () => {
+      setSave((current) => {
+        const next = refreshShopStock(current.shop);
+        return next === current.shop ? current : { ...current, shop: next };
+      });
+    };
+    check();
+    const timer = window.setInterval(check, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     setSave((current) => {
       const sameNodes = current.activeComputers.length === targets.length &&
@@ -576,23 +600,21 @@ function App() {
     const nickname = nicknameDraft.trim().slice(0, 20);
     if (!nickname) return;
     const offline = playMode === "offline";
+    // Offline progress is intentionally ephemeral: nothing is written to storage.
+    offlineSession.current = offline;
     setSave((current) => ({ ...current, nickname }));
     setNicknameStep(false);
     setScreen("game");
-    if (pendingEndless.current) {
-      pendingEndless.current = false;
-      setInEndless(true);
-      return;
-    }
     if (offline) {
-      // Offline progress is intentionally ephemeral: nothing is written to storage.
-      offlineSession.current = true;
       recordEvent(t(lang, "offline.started", { name: nickname }), "warning");
       setToast(t(lang, "offline.warning"));
     } else {
-      offlineSession.current = false;
       recordEvent(t(lang, "event.operatorConnected", { name: nickname }), "good");
       setToast(t(lang, "toast.welcome", { name: nickname }));
+    }
+    if (pendingEndless.current) {
+      pendingEndless.current = false;
+      setInEndless(true);
     }
   }
 
@@ -715,6 +737,47 @@ function App() {
     setToast(`${module.name} · уровень ${Math.floor((save.modules[id] ?? 0) + 1)}`);
   }
 
+  /** Drink from the persistent belt: the slot frees up, the effect lands after the animation. */
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const drinkPotionSlot = useCallback((index: number) => {
+    const id = saveRef.current.potions[index];
+    if (!id) return;
+    potionRuntime.drink(id);
+    setSave((current) => {
+      if (!current.potions[index]) return current;
+      return { ...current, potions: current.potions.filter((_, slot) => slot !== index) };
+    });
+  }, [potionRuntime]);
+
+  /** Buy a potion from the merchant into the persistent belt. */
+  function buyPotion(id: PotionId) {
+    const def = POTIONS[id];
+    const listing = save.shop.listings.find((entry) => entry.id === id);
+    if (!listing || listing.count <= 0) return;
+    if (save.potions.length >= stats.inventorySlots) {
+      setToast(t(lang, "shop.inventoryFull"));
+      return;
+    }
+    if (save.credits < def.price) {
+      setToast(t(lang, "toast.noCredits"));
+      return;
+    }
+    setSave((current) => ({
+      ...current,
+      credits: current.credits - def.price,
+      potions: [...current.potions, id],
+      shop: {
+        ...current.shop,
+        listings: current.shop.listings
+          .map((entry) => entry.id === id ? { ...entry, count: entry.count - 1 } : entry)
+          .filter((entry) => entry.count > 0),
+      },
+    }));
+    recordEvent(t(lang, "shop.bought", { name: t(lang, `potion.${id}`), price: def.price }), "good");
+    setToast(t(lang, "shop.bought", { name: t(lang, `potion.${id}`), price: def.price }));
+  }
+
   const finishMission = useCallback((won: boolean, combatDurationMs = 0, spoils: Spoils = { xp: 0, money: 0 }) => {
     if (won && activeTarget) {
       const baseReward = Math.round(activeTarget.reward * stats.rewardMultiplier);
@@ -823,9 +886,14 @@ function App() {
    */
   /** Offline always starts a brand-new run and never touches saved progress. */
   function startOffline() {
+    // Already inside an offline run? Going to the menu did NOT quit it — resume.
+    if (offlineSession.current && save.nickname) {
+      setScreen("game");
+      return;
+    }
     setPlayMode("offline");
     offlineSession.current = true;
-    setSave({ ...DEFAULT_SAVE, nickname: "", skills: ["core"], modules: {}, hackedComputers: [], activeComputers: [] });
+    setSave({ ...DEFAULT_SAVE, nickname: "", skills: ["core"], modules: {}, hackedComputers: [], activeComputers: [], potions: [] });
     setTargets(generateTargets(1));
     setSelectedId("");
     setNicknameDraft("");
@@ -840,14 +908,9 @@ function App() {
 
 
   function goToMenu() {
-    if (offlineSession.current) {
-      // Drop the ephemeral offline run and bring back the saved (online/local) profile.
-      offlineSession.current = false;
-      const restored = loadSave();
-      setSave(restored);
-      setTargets(restored.activeComputers?.length ? restored.activeComputers : generateTargets(restored.level));
-    }
-    setPlayMode(null);
+    // Entering the menu does NOT end an offline run — only signing in /
+    // registering or the explicit LEAVE OFFLINE button does that.
+    setPlayMode((current) => (current === "offline" ? "offline" : null));
     setSkillsOpen(false);
     setLeaderboardOpen(false);
     setSelectedHacked(null);
@@ -855,6 +918,21 @@ function App() {
     setNicknameStep(false);
     setScreen("menu");
     recordEvent(t(lang, "event.menu"), "neutral");
+    if (offlineSession.current) setToast(t(lang, "offline.menuKeep"));
+  }
+
+  /** The explicit way out of offline mode (below the sign in / register buttons). */
+  function exitOffline() {
+    if (!offlineSession.current && playMode !== "offline") return;
+    offlineSession.current = false;
+    const restored = loadSave();
+    setSave(restored);
+    setTargets(restored.activeComputers?.length ? restored.activeComputers : generateTargets(restored.level));
+    setSelectedId("");
+    setPlayMode(null);
+    setNicknameStep(false);
+    recordEvent(t(lang, "offline.exitDone"), "good");
+    setToast(t(lang, "offline.exitDone"));
   }
 
   function startEndless() {
@@ -875,8 +953,10 @@ function App() {
   }, [lang, recordEvent]);
 
   return (
-    <div className="app-shell" data-graphics={graphics}>
+    <div className="app-shell" data-graphics={graphics} data-fury={fury ? "true" : undefined}>
       <div className="ambient-grid" />
+      {/* Red-sector wash: greens turn red during endless level 16+, then fade back smoothly. */}
+      <div className="fury-wash" style={{ opacity: fury ? 0.92 : 0 }} aria-hidden="true" />
       {inEndless && (
         <EndlessMode
           key={lang}
@@ -886,8 +966,10 @@ function App() {
           level={save.level}
           xp={save.xp}
           xpRequired={xpRequirement}
+          potionSlots={stats.inventorySlots}
           onEarn={earnEndlessMoney}
           onSkillNotice={(notice) => setToast(`${notice.name} · ${notice.detail}`)}
+          onFury={setFury}
           onExit={() => { setInEndless(false); setScreen("menu"); }}
         />
       )}
@@ -1087,6 +1169,10 @@ function App() {
           lang={lang}
           graphics={graphics}
           ownedSkills={ownedSkills}
+          potions={save.potions}
+          potionSlots={stats.inventorySlots}
+          potionEffects={potionRuntime.effects}
+          onPotionUse={drinkPotionSlot}
           onSkillPickup={awardBonusSkill}
           onSkillNotice={(notice) => setToast(`${notice.name} · ${notice.detail}`)}
           onFinish={finishMission}
@@ -1127,9 +1213,12 @@ function App() {
           purchased={ownedSkills}
           modules={save.modules}
           stats={stats}
+          potions={save.potions}
+          shop={save.shop}
           lang={lang}
           onBuySkill={purchaseSkill}
           onBuyModule={purchaseModule}
+          onBuyPotion={buyPotion}
           onClose={() => setSkillsOpen(false)}
         />
       )}
@@ -1190,7 +1279,11 @@ function App() {
               </div>
             ) : (
               <div className="menu-modes">
-                <button className="menu-play-button" onClick={() => setPlayMode("choose")}>
+                <button className="menu-play-button" onClick={() => {
+                  // An offline run survives the menu — resume it directly.
+                  if (offlineSession.current && save.nickname) { setScreen("game"); return; }
+                  setPlayMode("choose");
+                }}>
                   <span className="menu-play-icon" aria-hidden="true">▶</span>
                   <span className="menu-play-copy">
                     <b>{save.nickname ? t(lang, "menu.continue") : t(lang, "menu.play")}</b>
@@ -1230,7 +1323,7 @@ function App() {
           <div className="welcome-side-code" aria-hidden="true">01001110<br />01000101<br />01010100<br />01010111<br />01001001<br />01010010<br />01000101</div>
 
           <div className="menu-account" aria-label={t(lang, "account.title")}>
-            {session ? (
+            {session && playMode !== "offline" ? (
               <button type="button" className="menu-account-current" onClick={() => openAccount("login")}>
                 <span className="menu-account-avatar">{session.nickname.slice(0, 2).toUpperCase()}</span>
                 <span><b>{session.nickname}</b><small>{session.mode === "cloud" ? t(lang, "account.synced") : t(lang, "account.localMode")}</small></span>
@@ -1241,17 +1334,20 @@ function App() {
                 {!IS_DESKTOP_APP && (
                   <button type="button" className="menu-account-btn is-primary" onClick={() => openAccount("register")}>{t(lang, "account.register")}</button>
                 )}
-                <button type="button" className="menu-account-btn leaderboard-menu-btn" onClick={() => setLeaderboardOpen(true)}>{t(lang, "leaderboard.button")}</button>
               </div>
             )}
-            <span className="menu-account-note">{t(lang, "account.choose")}</span>
+            <button type="button" className="menu-account-btn leaderboard-menu-btn" onClick={() => setLeaderboardOpen(true)}>{t(lang, "leaderboard.button")}</button>
+            {playMode === "offline" && (
+              <button type="button" className="menu-account-btn offline-exit-btn" onClick={exitOffline}>{t(lang, "offline.exit")}</button>
+            )}
+            <span className="menu-account-note">{playMode === "offline" ? t(lang, "offline.exitHint") : t(lang, "account.choose")}</span>
           </div>
           <div className="welcome-footer"><span>NW://MAIN-MENU</span><span>BUILD 01.04.26</span><span>IP MASK ACTIVE</span></div>
         </div>
       )}
 
       {leaderboardOpen && typeof document !== "undefined" && createPortal(
-        <LeaderboardPanel lang={lang} onClose={() => setLeaderboardOpen(false)} />,
+        <LeaderboardPanel lang={lang} offline={playMode === "offline"} onClose={() => setLeaderboardOpen(false)} />,
         document.body,
       )}
 

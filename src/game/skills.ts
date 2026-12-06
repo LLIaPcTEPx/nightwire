@@ -1,5 +1,7 @@
 export type SkillBranch = "hunter" | "warden" | "oracle";
 
+import type { SkillRarity } from "./types";
+
 export type StatKey =
   | "damage"
   | "fireInterval"
@@ -19,7 +21,8 @@ export type StatKey =
   | "dashDistance"
   | "dashCooldown"
   | "dashDamage"
-  | "magnetRadius";
+  | "magnetRadius"
+  | "inventorySlots";
 
 export type IconKey =
   | "bolt"
@@ -48,6 +51,8 @@ export interface SkillDefinition {
   x: number;
   y: number;
   icon: IconKey;
+  /** Pet-RNG-style rarity division. */
+  rarity: SkillRarity;
   effects: Partial<Record<StatKey, number>>;
 }
 
@@ -68,6 +73,18 @@ export const BRANCH_LABELS: Record<SkillBranch, string> = {
   hunter: "HUNTER",
   warden: "WARDEN",
   oracle: "ORACLE",
+};
+
+/** Rarity divisions in the style of Pet RNG — from scrap metal to mythic. */
+export const RARITY_ORDER: SkillRarity[] = ["common", "uncommon", "rare", "epic", "legendary", "mythic"];
+
+export const RARITY_COLORS: Record<SkillRarity, string> = {
+  common: "#9aa5a0",
+  uncommon: "#7fd68c",
+  rare: "#58a6ff",
+  epic: "#c07bff",
+  legendary: "#ffb84d",
+  mythic: "#ff6875",
 };
 
 export const GLYPHS: Record<IconKey, { paths: string[]; circles: [number, number, number][] }> = {
@@ -99,60 +116,82 @@ export const SKILLS: SkillDefinition[] = [
     x: 600,
     y: 62,
     icon: "core",
+    rarity: "rare",
     effects: {},
   },
 
   // ─── HUNTER: огневая мощь ───────────────────────────────────────────────
-  { id: "h1", name: "Тактический лазер", detail: "+6 к урону каждого выстрела.", branch: "hunter", cost: 1, requires: ["core"], x: 450, y: 106, icon: "bolt", effects: { damage: 6 } },
-  { id: "h2", name: "Разгон затвора", detail: "Скорострельность выше на 0.045 сек.", branch: "hunter", cost: 1, requires: ["h1"], x: 370, y: 168, icon: "pulse", effects: { fireInterval: -0.045 } },
-  { id: "h3", name: "Сплиттер", detail: "+1 снаряд в очереди, −3 урона.", branch: "hunter", cost: 2, requires: ["h1"], x: 450, y: 210, icon: "split", effects: { multishot: 1, damage: -3 } },
-  { id: "h4", name: "Лёгкий сплав", detail: "Скорость пули +90.", branch: "hunter", cost: 1, requires: ["h2"], x: 286, y: 150, icon: "speed", effects: { bulletSpeed: 90 } },
-  { id: "h5", name: "Меткость", detail: "Шанс крита +7%.", branch: "hunter", cost: 2, requires: ["h2"], x: 232, y: 240, icon: "crosshair", effects: { critChance: 0.07 } },
-  { id: "h6", name: "Разрывные", detail: "Множитель крита +0.25.", branch: "hunter", cost: 2, requires: ["h3"], x: 370, y: 280, icon: "blade", effects: { critMultiplier: 0.25 } },
-  { id: "h7", name: "Двойной спуск", detail: "Скорострельность +0.035 сек.", branch: "hunter", cost: 2, requires: ["h4", "h5"], x: 156, y: 214, icon: "bolt", effects: { fireInterval: -0.035 } },
-  { id: "h8", name: "Игла", detail: "Пули пробивают +1 цель.", branch: "hunter", cost: 2, requires: ["h5"], x: 176, y: 330, icon: "target", effects: { pierce: 1 } },
-  { id: "h9", name: "Фокус", detail: "+10 к урону.", branch: "hunter", cost: 3, requires: ["h6"], x: 400, y: 372, icon: "radar", effects: { damage: 10 } },
-  { id: "h10", name: "Шквал", detail: "+1 снаряд, скорострельность +0.02 сек.", branch: "hunter", cost: 3, requires: ["h8"], x: 120, y: 424, icon: "split", effects: { multishot: 1, fireInterval: -0.02 } },
-  { id: "h11", name: "Разлом", detail: "Пробитие +1 и крит +8%.", branch: "hunter", cost: 4, requires: ["h9"], x: 292, y: 452, icon: "blade", effects: { pierce: 1, critChance: 0.08 } },
-  { id: "h12", name: "Гиперрезонанс", detail: "+14 урона и +0.2 к множителю крита.", branch: "hunter", cost: 5, requires: ["h10", "h11"], x: 212, y: 540, icon: "orbit", effects: { damage: 14, critMultiplier: 0.2 } },
-  { id: "dash", name: "Фазовый разгон", detail: "Открывает слайд: рывок с ножем и неуязвимостью. Пробел / Shift.", branch: "hunter", cost: 2, requires: ["h9"], x: 460, y: 450, icon: "speed", effects: { dashUnlocked: 1 } },
-  { id: "dash_dist", name: "Инерция", detail: "+90 к длине слайда.", branch: "hunter", cost: 2, requires: ["dash"], x: 360, y: 530, icon: "orbit", effects: { dashDistance: 90 } },
-  { id: "dash_cd", name: "Быстрый возврат", detail: "−0.9 сек. к перезарядке слайда.", branch: "hunter", cost: 2, requires: ["dash"], x: 600, y: 555, icon: "pulse", effects: { dashCooldown: -0.9 } },
-  { id: "dash_power", name: "Кромсатель", detail: "+60 к урону ножа во время слайда.", branch: "hunter", cost: 3, requires: ["dash_dist", "dash_cd"], x: 480, y: 565, icon: "blade", effects: { dashDamage: 60 } },
+  { id: "h1", name: "Тактический лазер", detail: "+6 к урону каждого выстрела.", branch: "hunter", cost: 1, requires: ["core"], x: 450, y: 106, icon: "bolt", rarity: "common", effects: { damage: 6 } },
+  { id: "h2", name: "Разгон затвора", detail: "Скорострельность выше на 0.045 сек.", branch: "hunter", cost: 1, requires: ["h1"], x: 370, y: 168, icon: "pulse", rarity: "common", effects: { fireInterval: -0.045 } },
+  { id: "h3", name: "Сплиттер", detail: "+1 снаряд в очереди, −3 урона.", branch: "hunter", cost: 2, requires: ["h1"], x: 450, y: 210, icon: "split", rarity: "rare", effects: { multishot: 1, damage: -3 } },
+  { id: "h4", name: "Лёгкий сплав", detail: "Скорость пули +90.", branch: "hunter", cost: 1, requires: ["h2"], x: 286, y: 150, icon: "speed", rarity: "common", effects: { bulletSpeed: 90 } },
+  { id: "h5", name: "Меткость", detail: "Шанс крита +7%.", branch: "hunter", cost: 2, requires: ["h2"], x: 232, y: 240, icon: "crosshair", rarity: "rare", effects: { critChance: 0.07 } },
+  { id: "h6", name: "Разрывные", detail: "Множитель крита +0.25.", branch: "hunter", cost: 2, requires: ["h3"], x: 370, y: 280, icon: "blade", rarity: "rare", effects: { critMultiplier: 0.25 } },
+  { id: "h7", name: "Двойной спуск", detail: "Скорострельность +0.035 сек.", branch: "hunter", cost: 2, requires: ["h4", "h5"], x: 156, y: 214, icon: "bolt", rarity: "rare", effects: { fireInterval: -0.035 } },
+  { id: "h8", name: "Игла", detail: "Пули пробивают +1 цель.", branch: "hunter", cost: 2, requires: ["h5"], x: 176, y: 330, icon: "target", rarity: "rare", effects: { pierce: 1 } },
+  { id: "h9", name: "Фокус", detail: "+10 к урону.", branch: "hunter", cost: 3, requires: ["h6"], x: 400, y: 372, icon: "radar", rarity: "epic", effects: { damage: 10 } },
+  { id: "h10", name: "Шквал", detail: "+1 снаряд, скорострельность +0.02 сек.", branch: "hunter", cost: 3, requires: ["h8"], x: 120, y: 424, icon: "split", rarity: "epic", effects: { multishot: 1, fireInterval: -0.02 } },
+  { id: "h11", name: "Разлом", detail: "Пробитие +1 и крит +8%.", branch: "hunter", cost: 4, requires: ["h9"], x: 292, y: 452, icon: "blade", rarity: "legendary", effects: { pierce: 1, critChance: 0.08 } },
+  // Намеренно ослаблен относительно прежней версии.
+  { id: "h12", name: "Гиперрезонанс", detail: "+11 урона и +0.2 к множителю крита.", branch: "hunter", cost: 5, requires: ["h10", "h11"], x: 212, y: 540, icon: "orbit", rarity: "mythic", effects: { damage: 11, critMultiplier: 0.2 } },
+  { id: "dash", name: "Фазовый разгон", detail: "Открывает слайд: рывок с ножем и неуязвимостью. Пробел / Shift.", branch: "hunter", cost: 2, requires: ["h9"], x: 460, y: 450, icon: "speed", rarity: "rare", effects: { dashUnlocked: 1 } },
+  { id: "dash_dist", name: "Инерция", detail: "+90 к длине слайда.", branch: "hunter", cost: 2, requires: ["dash"], x: 360, y: 530, icon: "orbit", rarity: "rare", effects: { dashDistance: 90 } },
+  { id: "dash_cd", name: "Быстрый возврат", detail: "−0.9 сек. к перезарядке слайда.", branch: "hunter", cost: 2, requires: ["dash"], x: 600, y: 555, icon: "pulse", rarity: "rare", effects: { dashCooldown: -0.9 } },
+  { id: "dash_power", name: "Кромсатель", detail: "+60 к урону ножа во время слайда.", branch: "hunter", cost: 3, requires: ["dash_dist", "dash_cd"], x: 480, y: 565, icon: "blade", rarity: "epic", effects: { dashDamage: 60 } },
+  // Слабые добавления: дешёвые, но честные.
+  { id: "h13", name: "Точный ствол", detail: "+4 к урону. Слабый, но дешёвый апгрейд.", branch: "hunter", cost: 1, requires: ["h1"], x: 330, y: 100, icon: "bolt", rarity: "common", effects: { damage: 4 } },
+  { id: "h14", name: "Кустарный патрон", detail: "+2 к урону и +1% к криту.", branch: "hunter", cost: 1, requires: ["h5"], x: 96, y: 296, icon: "target", rarity: "common", effects: { damage: 2, critChance: 0.01 } },
+  { id: "h15", name: "Импульсный режим", detail: "Скорострельность +0.025 сек. Небольшой прирост.", branch: "hunter", cost: 2, requires: ["h11"], x: 330, y: 590, icon: "pulse", rarity: "uncommon", effects: { fireInterval: -0.025 } },
 
   // ─── WARDEN: живучесть ──────────────────────────────────────────────────
-  { id: "w1", name: "Кевларовая сетка", detail: "+25 к максимальному здоровью.", branch: "warden", cost: 1, requires: ["core"], x: 600, y: 150, icon: "shield", effects: { maxHealth: 25 } },
-  { id: "w2", name: "Пластины", detail: "+22 к здоровью.", branch: "warden", cost: 1, requires: ["w1"], x: 545, y: 215, icon: "chip", effects: { maxHealth: 22 } },
-  { id: "w3", name: "Рефлекс", detail: "+20 к скорости передвижения.", branch: "warden", cost: 1, requires: ["w1"], x: 655, y: 215, icon: "speed", effects: { moveSpeed: 20 } },
-  { id: "w4", name: "Терморегуляция", detail: "Урон по тебе снижен на 4%.", branch: "warden", cost: 2, requires: ["w2"], x: 495, y: 292, icon: "shield", effects: { damageReduction: 0.04 } },
-  { id: "w5", name: "Биоволокно", detail: "+30 к здоровью и +6 к лечению за убийство.", branch: "warden", cost: 2, requires: ["w3"], x: 705, y: 292, icon: "heart", effects: { maxHealth: 30, killHeal: 6 } },
-  { id: "w6", name: "Регенерация", detail: "Восстановление 1.4 HP/сек после урона.", branch: "warden", cost: 2, requires: ["w2"], x: 560, y: 308, icon: "pulse", effects: { regen: 1.4 } },
-  { id: "w7", name: "Компенсаторы", detail: "+16 скорости и −3% урона.", branch: "warden", cost: 2, requires: ["w3"], x: 640, y: 308, icon: "orbit", effects: { moveSpeed: 16, damageReduction: 0.03 } },
-  { id: "w8", name: "Абляция", detail: "Урон по тебе снижен на 7%.", branch: "warden", cost: 3, requires: ["w4", "w6"], x: 510, y: 398, icon: "shield", effects: { damageReduction: 0.07 } },
-  { id: "w9", name: "Пиявка", detail: "+5 здоровья за каждое убийство.", branch: "warden", cost: 3, requires: ["w6", "w7"], x: 600, y: 404, icon: "eye", effects: { killHeal: 5 } },
-  { id: "w10", name: "Второе дыхание", detail: "+2.2 HP/сек и +18 к здоровью.", branch: "warden", cost: 3, requires: ["w7", "w5"], x: 690, y: 398, icon: "heart", effects: { regen: 2.2, maxHealth: 18 } },
-  { id: "w11", name: "Бастион", detail: "+50 к здоровью и −5% урона.", branch: "warden", cost: 4, requires: ["w8", "w9"], x: 545, y: 492, icon: "chip", effects: { maxHealth: 50, damageReduction: 0.05 } },
-  { id: "w12", name: "Нулевой контур", detail: "−8% урона, +2.6 HP/сек.", branch: "warden", cost: 5, requires: ["w9", "w10"], x: 655, y: 492, icon: "orbit", effects: { damageReduction: 0.08, regen: 2.6 } },
+  { id: "w1", name: "Кевларовая сетка", detail: "+25 к максимальному здоровью.", branch: "warden", cost: 1, requires: ["core"], x: 600, y: 150, icon: "shield", rarity: "common", effects: { maxHealth: 25 } },
+  { id: "w2", name: "Пластины", detail: "+22 к здоровью.", branch: "warden", cost: 1, requires: ["w1"], x: 545, y: 215, icon: "chip", rarity: "common", effects: { maxHealth: 22 } },
+  { id: "w3", name: "Рефлекс", detail: "+20 к скорости передвижения.", branch: "warden", cost: 1, requires: ["w1"], x: 655, y: 215, icon: "speed", rarity: "common", effects: { moveSpeed: 20 } },
+  { id: "w4", name: "Терморегуляция", detail: "Урон по тебе снижен на 4%.", branch: "warden", cost: 2, requires: ["w2"], x: 495, y: 292, icon: "shield", rarity: "rare", effects: { damageReduction: 0.04 } },
+  { id: "w5", name: "Биоволокно", detail: "+30 к здоровью и +6 к лечению за убийство.", branch: "warden", cost: 2, requires: ["w3"], x: 705, y: 292, icon: "heart", rarity: "rare", effects: { maxHealth: 30, killHeal: 6 } },
+  // Регенерация намеренно ослаблена: окна и аномалии должны ощущаться.
+  { id: "w6", name: "Регенерация", detail: "Восстановление 0.9 HP/сек после урона.", branch: "warden", cost: 2, requires: ["w2"], x: 560, y: 308, icon: "pulse", rarity: "rare", effects: { regen: 0.9 } },
+  { id: "w7", name: "Компенсаторы", detail: "+16 скорости и −3% урона.", branch: "warden", cost: 2, requires: ["w3"], x: 640, y: 308, icon: "orbit", rarity: "rare", effects: { moveSpeed: 16, damageReduction: 0.03 } },
+  { id: "w8", name: "Абляция", detail: "Урон по тебе снижен на 7%.", branch: "warden", cost: 3, requires: ["w4", "w6"], x: 510, y: 398, icon: "shield", rarity: "epic", effects: { damageReduction: 0.07 } },
+  { id: "w9", name: "Пиявка", detail: "+5 здоровья за каждое убийство.", branch: "warden", cost: 3, requires: ["w6", "w7"], x: 600, y: 404, icon: "eye", rarity: "epic", effects: { killHeal: 5 } },
+  { id: "w10", name: "Второе дыхание", detail: "+1.4 HP/сек и +14 к здоровью.", branch: "warden", cost: 3, requires: ["w7", "w5"], x: 690, y: 398, icon: "heart", rarity: "epic", effects: { regen: 1.4, maxHealth: 14 } },
+  { id: "w11", name: "Бастион", detail: "+50 к здоровью и −5% урона.", branch: "warden", cost: 4, requires: ["w8", "w9"], x: 545, y: 492, icon: "chip", rarity: "legendary", effects: { maxHealth: 50, damageReduction: 0.05 } },
+  { id: "w12", name: "Нулевой контур", detail: "−7% урона, +1.6 HP/сек.", branch: "warden", cost: 5, requires: ["w9", "w10"], x: 655, y: 492, icon: "orbit", rarity: "mythic", effects: { damageReduction: 0.07, regen: 1.6 } },
+  { id: "w13", name: "Нанитный каркас", detail: "+18 к здоровью. Слабый, но дешёвый апгрейд.", branch: "warden", cost: 1, requires: ["w2"], x: 600, y: 260, icon: "chip", rarity: "common", effects: { maxHealth: 18 } },
+  { id: "w14", name: "Стабилизатор", detail: "+3 к лечению за убийство и +12 здоровья.", branch: "warden", cost: 2, requires: ["w8"], x: 415, y: 500, icon: "heart", rarity: "rare", effects: { killHeal: 3, maxHealth: 12 } },
+  { id: "w15", name: "Криптокамера", detail: "+22 к здоровью и −2% урона.", branch: "warden", cost: 3, requires: ["w12"], x: 700, y: 560, icon: "shield", rarity: "epic", effects: { maxHealth: 22, damageReduction: 0.02 } },
 
   // ─── ORACLE: добыча и данные ────────────────────────────────────────────
-  { id: "o1", name: "Чёрный рынок", detail: "+10% кредитов с каждой сети.", branch: "oracle", cost: 1, requires: ["core"], x: 750, y: 106, icon: "coins", effects: { rewardMultiplier: 0.1 } },
-  { id: "o2", name: "Дамп данных", detail: "+8% опыта за сеанс.", branch: "oracle", cost: 1, requires: ["o1"], x: 830, y: 168, icon: "chip", effects: { xpMultiplier: 0.08 } },
-  { id: "o3", name: "Тихий вход", detail: "−3% урона и +10 к скорости.", branch: "oracle", cost: 1, requires: ["o1"], x: 750, y: 210, icon: "eye", effects: { damageReduction: 0.03, moveSpeed: 10 } },
-  { id: "o4", name: "Тайник", detail: "+10% кредитов.", branch: "oracle", cost: 2, requires: ["o2"], x: 894, y: 150, icon: "coins", effects: { rewardMultiplier: 0.1 } },
-  { id: "o5", name: "Криптомодуль", detail: "+7% опыта и +5% кредитов.", branch: "oracle", cost: 2, requires: ["o2"], x: 948, y: 240, icon: "radar", effects: { xpMultiplier: 0.07, rewardMultiplier: 0.05 } },
-  { id: "o6", name: "Маскировка", detail: "Урон по тебе снижен на 5%.", branch: "oracle", cost: 2, requires: ["o3"], x: 810, y: 280, icon: "shield", effects: { damageReduction: 0.05 } },
-  { id: "o7", name: "Слияние", detail: "+12% кредитов.", branch: "oracle", cost: 3, requires: ["o4", "o5"], x: 1024, y: 214, icon: "bolt", effects: { rewardMultiplier: 0.12 } },
-  { id: "o8", name: "Нейроскан", detail: "+11% опыта и +6 к лечению.", branch: "oracle", cost: 3, requires: ["o5"], x: 1004, y: 330, icon: "target", effects: { xpMultiplier: 0.11, killHeal: 6 } },
-  { id: "o9", name: "Фантом", detail: "−6% урона и +14 к скорости.", branch: "oracle", cost: 3, requires: ["o6"], x: 880, y: 372, icon: "eye", effects: { damageReduction: 0.06, moveSpeed: 14 } },
-  { id: "o10", name: "Наследие", detail: "+16% опыта.", branch: "oracle", cost: 4, requires: ["o8"], x: 1060, y: 424, icon: "chip", effects: { xpMultiplier: 0.16 } },
-  { id: "o11", name: "Хронометраж", detail: "+9% кредитов и +9% опыта.", branch: "oracle", cost: 4, requires: ["o8", "o9"], x: 888, y: 452, icon: "pulse", effects: { rewardMultiplier: 0.09, xpMultiplier: 0.09 } },
-  { id: "o12", name: "Аномалия", detail: "+18% кредитов и −4% урона.", branch: "oracle", cost: 5, requires: ["o10", "o11"], x: 968, y: 540, icon: "orbit", effects: { rewardMultiplier: 0.18, damageReduction: 0.04 } },
-  { id: "magnet", name: "Магнит добычи", detail: "+90 к радиусу подбора опыта и денег.", branch: "oracle", cost: 1, requires: ["o3"], x: 740, y: 330, icon: "radar", effects: { magnetRadius: 90 } },
-  { id: "magnet2", name: "Тесла-катушка", detail: "+120 к радиусу подбора.", branch: "oracle", cost: 2, requires: ["magnet"], x: 760, y: 430, icon: "target", effects: { magnetRadius: 120 } },
-  { id: "magnet3", name: "Аномальный приток", detail: "+150 к радиусу подбора.", branch: "oracle", cost: 3, requires: ["magnet2"], x: 680, y: 480, icon: "chip", effects: { magnetRadius: 150 } },
+  { id: "o1", name: "Чёрный рынок", detail: "+10% кредитов с каждой сети.", branch: "oracle", cost: 1, requires: ["core"], x: 750, y: 106, icon: "coins", rarity: "common", effects: { rewardMultiplier: 0.1 } },
+  { id: "o2", name: "Дамп данных", detail: "+8% опыта за сеанс.", branch: "oracle", cost: 1, requires: ["o1"], x: 830, y: 168, icon: "chip", rarity: "common", effects: { xpMultiplier: 0.08 } },
+  { id: "o3", name: "Тихий вход", detail: "−3% урона и +10 к скорости.", branch: "oracle", cost: 1, requires: ["o1"], x: 750, y: 210, icon: "eye", rarity: "common", effects: { damageReduction: 0.03, moveSpeed: 10 } },
+  { id: "o4", name: "Тайник", detail: "+10% кредитов.", branch: "oracle", cost: 2, requires: ["o2"], x: 894, y: 150, icon: "coins", rarity: "rare", effects: { rewardMultiplier: 0.1 } },
+  { id: "o5", name: "Криптомодуль", detail: "+7% опыта и +5% кредитов.", branch: "oracle", cost: 2, requires: ["o2"], x: 948, y: 240, icon: "radar", rarity: "rare", effects: { xpMultiplier: 0.07, rewardMultiplier: 0.05 } },
+  { id: "o6", name: "Маскировка", detail: "Урон по тебе снижен на 5%.", branch: "oracle", cost: 2, requires: ["o3"], x: 810, y: 280, icon: "shield", rarity: "rare", effects: { damageReduction: 0.05 } },
+  { id: "o7", name: "Слияние", detail: "+12% кредитов.", branch: "oracle", cost: 3, requires: ["o4", "o5"], x: 1024, y: 214, icon: "bolt", rarity: "epic", effects: { rewardMultiplier: 0.12 } },
+  { id: "o8", name: "Нейроскан", detail: "+11% опыта и +6 к лечению.", branch: "oracle", cost: 3, requires: ["o5"], x: 1004, y: 330, icon: "target", rarity: "epic", effects: { xpMultiplier: 0.11, killHeal: 6 } },
+  { id: "o9", name: "Фантом", detail: "−6% урона и +14 к скорости.", branch: "oracle", cost: 3, requires: ["o6"], x: 880, y: 372, icon: "eye", rarity: "epic", effects: { damageReduction: 0.06, moveSpeed: 14 } },
+  { id: "o10", name: "Наследие", detail: "+16% опыта.", branch: "oracle", cost: 4, requires: ["o8"], x: 1060, y: 424, icon: "chip", rarity: "legendary", effects: { xpMultiplier: 0.16 } },
+  { id: "o11", name: "Хронометраж", detail: "+9% кредитов и +9% опыта.", branch: "oracle", cost: 4, requires: ["o8", "o9"], x: 888, y: 452, icon: "pulse", rarity: "legendary", effects: { rewardMultiplier: 0.09, xpMultiplier: 0.09 } },
+  // Намеренно ослаблен относительно прежней версии.
+  { id: "o12", name: "Аномалия", detail: "+14% кредитов и −4% урона.", branch: "oracle", cost: 5, requires: ["o10", "o11"], x: 968, y: 540, icon: "orbit", rarity: "mythic", effects: { rewardMultiplier: 0.14, damageReduction: 0.04 } },
+  { id: "magnet", name: "Магнит добычи", detail: "+90 к радиусу подбора опыта и денег.", branch: "oracle", cost: 1, requires: ["o3"], x: 740, y: 330, icon: "radar", rarity: "common", effects: { magnetRadius: 90 } },
+  { id: "magnet2", name: "Тесла-катушка", detail: "+120 к радиусу подбора.", branch: "oracle", cost: 2, requires: ["magnet"], x: 760, y: 430, icon: "target", rarity: "rare", effects: { magnetRadius: 120 } },
+  { id: "magnet3", name: "Аномальный приток", detail: "+150 к радиусу подбора.", branch: "oracle", cost: 3, requires: ["magnet2"], x: 680, y: 480, icon: "chip", rarity: "epic", effects: { magnetRadius: 150 } },
+  { id: "o13", name: "Теневой брокер", detail: "+6% кредитов. Слабый, но дешёвый апгрейд.", branch: "oracle", cost: 1, requires: ["o1"], x: 860, y: 100, icon: "coins", rarity: "common", effects: { rewardMultiplier: 0.06 } },
+  { id: "o14", name: "Профилировщик", detail: "+5% опыта. Небольшой прирост.", branch: "oracle", cost: 2, requires: ["o5"], x: 1090, y: 300, icon: "radar", rarity: "uncommon", effects: { xpMultiplier: 0.05 } },
+  { id: "o15", name: "Чёрный сейф", detail: "+10% кредитов.", branch: "oracle", cost: 3, requires: ["o10"], x: 1120, y: 480, icon: "coins", rarity: "epic", effects: { rewardMultiplier: 0.1 } },
+
+  // ─── Слоты инвентаря зелий ──────────────────────────────────────────────
+  { id: "slot1", name: "Слот инвентаря I", detail: "+1 слот для зелий в инвентаре.", branch: "oracle", cost: 1, requires: ["o3"], x: 830, y: 240, icon: "chip", rarity: "uncommon", effects: { inventorySlots: 1 } },
+  { id: "slot2", name: "Слот инвентаря II", detail: "+1 слот для зелий в инвентаре.", branch: "oracle", cost: 2, requires: ["slot1"], x: 890, y: 320, icon: "chip", rarity: "rare", effects: { inventorySlots: 1 } },
+  { id: "slot3", name: "Слот инвентаря III", detail: "+1 слот для зелий в инвентаре.", branch: "oracle", cost: 3, requires: ["slot2"], x: 960, y: 390, icon: "chip", rarity: "epic", effects: { inventorySlots: 1 } },
 ];
 
 export const SKILL_MAP: Record<string, SkillDefinition> = Object.fromEntries(SKILLS.map((skill) => [skill.id, skill]));
+
+/** Skill ids that expand the potion inventory. */
+export const SLOT_SKILL_IDS = ["slot1", "slot2", "slot3"];
 
 export const MODULES: ModuleDefinition[] = [
   { id: "resonator", name: "Резонатор", detail: "+3 к урону за уровень.", icon: "bolt", maxLevel: 5, baseCost: 190, step: 190, effects: { damage: 3 } },

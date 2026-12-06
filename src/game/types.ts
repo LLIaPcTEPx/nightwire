@@ -1,5 +1,18 @@
 export type NodeKind = "workstation" | "encrypted" | "boss";
 
+/** Potions bought in the merchant shop or found in endless-mode chests. */
+export type PotionId = "strength" | "speed" | "regen";
+
+/** Remaining seconds of every potion effect (0 = inactive). */
+export interface PotionEffects {
+  strength: number;
+  speed: number;
+  regen: number;
+}
+
+/** Pet-RNG-style rarity divisions for skill-tree nodes. */
+export type SkillRarity = "common" | "uncommon" | "rare" | "epic" | "legendary" | "mythic";
+
 export interface NetworkNode {
   id: string;
   hostname: string;
@@ -43,6 +56,21 @@ export interface SaveData {
   modules: Record<string, number>;
   hackedComputers: HackedComputerRecord[];
   activeComputers: NetworkNode[];
+  /** Persistent potion inventory: one potion per slot, never stacked. */
+  potions: PotionId[];
+  /** Merchant stock — rerolled every 5 minutes. */
+  shop: ShopStock;
+}
+
+export interface ShopListing {
+  id: PotionId;
+  count: number;
+}
+
+export interface ShopStock {
+  listings: ShopListing[];
+  /** Timestamp (ms) of the next merchant restock. */
+  restockAt: number;
 }
 
 export type LeaderboardMetric = "credits" | "skillPoints" | "hacked";
@@ -73,6 +101,7 @@ export interface GameStats {
   dashCooldown: number;
   dashDamage: number;
   magnetRadius: number;
+  inventorySlots: number;
 }
 
 export interface CipherPuzzle {

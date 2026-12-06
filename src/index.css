@@ -11,6 +11,7 @@
 @import "./styles/endless.css";
 @import "./styles/interview.css";
 @import "./styles/leaderboard.css";
+@import "./styles/potions.css";
 
 :root {
   color-scheme: dark;

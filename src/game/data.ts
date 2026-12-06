@@ -1,6 +1,7 @@
 import { WORDS } from "./words";
 import { MODULES, SKILLS, SKILL_ROOT_ID, moduleCost, type StatKey } from "./skills";
-import type { CipherPuzzle, GameStats, HackedComputerRecord, NetworkNode, NodeKind, SaveData } from "./types";
+import { makeShopStock, POTION_IDS } from "./potions";
+import type { CipherPuzzle, GameStats, HackedComputerRecord, NetworkNode, NodeKind, PotionId, SaveData, ShopStock } from "./types";
 
 export const STORAGE_KEY = "nightwire-save-v2";
 export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -16,6 +17,8 @@ export const DEFAULT_SAVE: SaveData = {
   modules: {},
   hackedComputers: [],
   activeComputers: [],
+  potions: [],
+  shop: makeShopStock(0),
 };
 
 /** Validate/migrate cloud saves as well as localStorage saves from older builds. */
@@ -72,6 +75,26 @@ export function normalizeSaveData(value: unknown): SaveData {
     })
     : [];
 
+  const potions = Array.isArray(parsed.potions)
+    ? parsed.potions.filter((id): id is PotionId => POTION_IDS.includes(id as PotionId)).slice(0, 8)
+    : [];
+
+  let shop: ShopStock = makeShopStock(0);
+  if (parsed.shop && typeof parsed.shop === "object") {
+    const raw = parsed.shop as Partial<ShopStock>;
+    const listings = Array.isArray(raw.listings)
+      ? raw.listings
+        .filter((entry) => entry && POTION_IDS.includes(entry.id as PotionId) && Number.isFinite(entry.count))
+        .map((entry) => ({ id: entry.id as PotionId, count: Math.min(5, Math.max(1, Math.floor(Number(entry.count)))) }))
+        .slice(0, 6)
+      : [];
+    shop = {
+      listings,
+      restockAt: Number.isFinite(raw.restockAt) ? Number(raw.restockAt) : 0,
+    };
+    if (listings.length === 0 || shop.restockAt <= 0) shop = makeShopStock(0);
+  }
+
   return {
     ...DEFAULT_SAVE,
     nickname: typeof parsed.nickname === "string" ? parsed.nickname.slice(0, 20) : "",
@@ -83,6 +106,8 @@ export function normalizeSaveData(value: unknown): SaveData {
     modules,
     hackedComputers,
     activeComputers,
+    potions,
+    shop,
   };
 }
 
@@ -269,6 +294,7 @@ const BASE_TOTALS: Record<StatKey, number> = {
   dashCooldown: 0,
   dashDamage: 0,
   magnetRadius: 0,
+  inventorySlots: 1,
 };
 
 export function getGameStats(skills: string[], modules: Record<string, number> = {}): GameStats {
@@ -311,6 +337,7 @@ export function getGameStats(skills: string[], modules: Record<string, number> =
     dashCooldown: Math.max(1.0, 3.4 + totals.dashCooldown),
     dashDamage: Math.round(45 + totals.dashDamage),
     magnetRadius: Math.round(40 + totals.magnetRadius),
+    inventorySlots: Math.min(4, Math.max(1, Math.round(totals.inventorySlots))),
   };
 }
 

@@ -3,6 +3,8 @@ import {
   BRANCH_LABELS,
   GLYPHS,
   MODULES,
+  RARITY_COLORS,
+  RARITY_ORDER,
   SKILLS,
   SKILL_MAP,
   SKILL_ROOT_ID,
@@ -10,9 +12,10 @@ import {
   moduleCost,
   type IconKey,
 } from "../game/skills";
+import { POTIONS, formatMmSs } from "../game/potions";
 import { formatEffect, type StatKeyLike } from "../game/skillFormat";
 import { effectLabel, moduleDetail, moduleName, skillDetail, skillName, t, type Lang } from "../game/i18n";
-import type { GameStats as Stats } from "../game/types";
+import type { GameStats as Stats, PotionId, ShopStock } from "../game/types";
 
 interface SkillTreeProps {
   level: number;
@@ -24,13 +27,18 @@ interface SkillTreeProps {
   modules: Record<string, number>;
   stats: Stats;
   lang: Lang;
+  /** Persistent potion inventory (one potion = one slot). */
+  potions: PotionId[];
+  /** Merchant stock — rerolled every 5 minutes by the app. */
+  shop: ShopStock;
   onBuySkill: (id: string) => void;
   onBuyModule: (id: string) => void;
+  onBuyPotion: (id: PotionId) => void;
   onClose: () => void;
 }
 
 const VIEW_WIDTH = 1200;
-const VIEW_HEIGHT = 620;
+const VIEW_HEIGHT = 660;
 
 function Glyph({ icon, size = 20 }: { icon: IconKey; size?: number }) {
   const glyph = GLYPHS[icon];
@@ -65,12 +73,22 @@ export default function SkillTree({
   purchased,
   modules,
   stats,
+  potions,
+  shop,
   lang,
   onBuySkill,
   onBuyModule,
+  onBuyPotion,
   onClose,
 }: SkillTreeProps) {
-  const [tab, setTab] = useState<"skills" | "modules">("skills");
+  const [tab, setTab] = useState<"skills" | "modules" | "shop">("skills");
+  // Merchant countdown ticker.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const restockIn = Math.max(0, Math.floor((shop.restockAt - now) / 1000));
   const [activeId, setActiveId] = useState<string>("h1");
   const stageRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef({ x: 0, y: 0, scale: 1 });
@@ -240,6 +258,7 @@ export default function SkillTree({
           <nav className="ability-tabs" aria-label="Разделы прокачки">
             <button className={tab === "skills" ? "is-current" : ""} onClick={() => setTab("skills")}>{t(lang, "skill.tabSkills")}</button>
             <button className={tab === "modules" ? "is-current" : ""} onClick={() => setTab("modules")}>{t(lang, "skill.tabModules")}</button>
+            <button className={tab === "shop" ? "is-current" : ""} onClick={() => setTab("shop")}>{t(lang, "skill.tabShop")}</button>
           </nav>
           <div className="ability-menubar-right">
             <span className="menubar-credits"><i>$</i>{credits.toLocaleString("ru-RU")}</span>
@@ -338,6 +357,9 @@ export default function SkillTree({
                           {GLYPHS[skill.icon].circles.map(([cx, cy, r], index) => <circle key={`c-${index}`} cx={cx} cy={cy} r={r} />)}
                         </g>
                         {owned && <circle className="node-dot" cx="0" cy={skill.id === SKILL_ROOT_ID ? -42 : -33} r="3" />}
+                        <g className="node-rarity" transform={`translate(${skill.id === SKILL_ROOT_ID ? 27 : 20} ${skill.id === SKILL_ROOT_ID ? -31 : -24})`}>
+                          <rect x="-4.2" y="-4.2" width="8.4" height="8.4" transform="rotate(45)" fill={RARITY_COLORS[skill.rarity]} />
+                        </g>
                         <text className="node-cost" y={skill.id === SKILL_ROOT_ID ? 56 : 46}>{owned ? "АКТИВНО" : `${skill.cost} ОЧ.`}</text>
                       </g>
                     </g>
@@ -358,11 +380,22 @@ export default function SkillTree({
               </div>
             </div>
 
+            <div className="ability-rarity-legend" aria-label={t(lang, "rarity.legend")}>
+              <span className="rarity-legend-title">{t(lang, "rarity.legend")}</span>
+              {RARITY_ORDER.map((rarity) => (
+                <span key={rarity} className="rarity-chip" style={{ color: RARITY_COLORS[rarity], borderColor: `${RARITY_COLORS[rarity]}55` } as CSSProperties}>
+                  <i style={{ background: RARITY_COLORS[rarity] } as CSSProperties} />
+                  {t(lang, `rarity.${rarity}`)}
+                </span>
+              ))}
+            </div>
+
             <aside className="ability-detail">
               <span className="detail-icon"><Glyph icon={active.icon} size={22} /></span>
               <div className="detail-body">
                 <div className="detail-title">
                   <span className={`detail-branch branch-${active.branch}`}>{BRANCH_LABELS[active.branch]}</span>
+                  <span className="detail-rarity" style={{ color: RARITY_COLORS[active.rarity], borderColor: `${RARITY_COLORS[active.rarity]}66` } as CSSProperties}>{t(lang, `rarity.${active.rarity}`)}</span>
                   <h3>{skillName(active.id, lang)}</h3>
                 </div>
                 <p>{skillDetail(active.id, lang)}</p>
@@ -396,7 +429,7 @@ export default function SkillTree({
               <div><span>{t(lang, "stat.xp")}</span><b>+{Math.round((stats.xpMultiplier - 1) * 100)}%</b></div>
             </footer>
           </>
-        ) : (
+        ) : tab === "modules" ? (
           <div className="module-screen">
             <div className="module-intro">
               <div>
@@ -437,6 +470,72 @@ export default function SkillTree({
               <div><span>{t(lang, "stat.crit")}</span><b>{Math.round(stats.critChance * 100)}%</b></div>
               <div><span>{t(lang, "stat.credits")}</span><b>+{Math.round((stats.rewardMultiplier - 1) * 100)}%</b></div>
             </footer>
+          </div>
+        ) : (
+          <div className="shop-screen">
+            <div className="module-intro">
+              <div>
+                <span className="module-eyebrow"><i /> {t(lang, "shop.seal")}</span>
+                <h2 id="ability-title">{t(lang, "shop.title")}<span className="accent-dot">.</span></h2>
+                <p>{t(lang, "shop.desc")}</p>
+              </div>
+              <div className="shop-restock">
+                <span>{t(lang, "shop.restock")}</span>
+                <b>{formatMmSs(restockIn)}</b>
+              </div>
+            </div>
+            <div className="shop-grid">
+              {(["strength", "speed", "regen"] as PotionId[]).map((id, index) => {
+                const def = POTIONS[id];
+                const listing = shop.listings.find((entry) => entry.id === id);
+                const count = listing?.count ?? 0;
+                const full = potions.length >= stats.inventorySlots;
+                const affordable = credits >= def.price;
+                return (
+                  <article key={id} className={`shop-card potion-${id} ${count <= 0 ? "is-out" : ""}`} style={{ animationDelay: `${index * 0.05}s` }}>
+                    <span className="shop-flask" style={{ "--potion-color": def.color } as CSSProperties} />
+                    <div className="shop-info">
+                      <h3>{t(lang, `potion.${id}`)}</h3>
+                      <p>{t(lang, `potion.${id}Desc`)}</p>
+                      <div className="shop-meta">
+                        <span>{t(lang, "shop.duration")}: {t(lang, "shop.seconds", { seconds: def.duration })}</span>
+                        <span className={`shop-count ${count > 0 ? "has-stock" : ""}`}>{count > 0 ? `${t(lang, "shop.inStock")} ×${count}` : t(lang, "shop.outOfStock")}</span>
+                      </div>
+                    </div>
+                    <button
+                      className="module-buy"
+                      disabled={count <= 0 || !affordable || full}
+                      onClick={() => onBuyPotion(id)}
+                    >
+                      {count <= 0
+                        ? t(lang, "shop.outOfStock")
+                        : full
+                          ? t(lang, "shop.inventoryFull")
+                          : !affordable
+                            ? t(lang, "shop.noCredits")
+                            : <><i>$</i>{def.price}</>}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+            <p className="shop-note"><i className="status-square" /> {t(lang, "shop.rarityNote")}</p>
+            <div className="shop-inventory">
+              <span className="shop-inventory-title">{t(lang, "inv.title")} · {t(lang, "inv.slots", { used: potions.length, total: stats.inventorySlots })}</span>
+              <div className="shop-inventory-slots">
+                {Array.from({ length: stats.inventorySlots }, (_, index) => {
+                  const id = potions[index];
+                  return (
+                    <span key={index} className={`shop-inv-slot ${id ? "is-filled" : ""}`}>
+                      {id
+                        ? <i className="shop-flask small" style={{ "--potion-color": POTIONS[id].color } as CSSProperties} />
+                        : <small>{t(lang, "inv.empty")}</small>}
+                    </span>
+                  );
+                })}
+              </div>
+              <span className="shop-inventory-note">{t(lang, "inv.expand")}</span>
+            </div>
           </div>
         )}
       </section>

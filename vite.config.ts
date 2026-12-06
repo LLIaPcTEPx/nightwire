@@ -16,4 +16,8 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  server: {
+    // The dev preview is served behind a proxy hostname — accept any host.
+    allowedHosts: true,
+  },
 });

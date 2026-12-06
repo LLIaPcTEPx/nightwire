@@ -143,7 +143,7 @@ const S: Dict = {
   "endless.nodeBonus": ["EACH COMPUTER", "ЗА КАЖДЫЙ КОМПЬЮТЕР"],
   "endless.perComputer": ["+$50 / COMPUTER", "+$50 / КОМПЬЮТЕР"],
   "endless.earnedEvent": ["Endless reward: +${amount}", "Награда бесконечного режима: +${amount}"],
-  "endless.popupHint": ["Boss: 8+ windows = −15 HP/s (smash them) · Encrypted: 5+ windows = −15 HP/s (close via ✕).", "Босс: 8+ окон = −15 HP/с (разбивай) · Шифр: 5+ окон = −15 HP/с (закрывай по ✕)."],
+  "endless.popupHint": ["Every open window drains −20 HP/s! Boss: smash ×2 · Encrypted: close via ✕.", "Каждое открытое окно — −20 HP/с! Босс: разбей ×2 · Шифр: закрой по ✕."],
 
   "dox.title": ["DOX PROTOCOL", "ПРОТОКОЛ DOX"],
   "dox.seal": ["ENCRYPTED NODE / TERMINAL ACCESS", "ЗАШИФРОВАННЫЙ УЗЕЛ / ТЕРМИНАЛ"],
@@ -468,7 +468,7 @@ const S: Dict = {
   "combat.dash": ["SLIDE", "СЛАЙД"],
   "combat.dashKey": ["SPACE / SHIFT", "ПРОБЕЛ / SHIFT"],
   "combat.popups": ["ICE WINDOWS", "ОКНА ЗАЩИТЫ"],
-  "combat.popupsWarning": ["CLOSE THEM · 5+ WINDOWS = DAMAGE", "ЗАКРЫВАЙ ИХ · 5+ ОКОН = УРОН"],
+  "combat.popupsWarning": ["CLOSE THEM · EVERY WINDOW = −20 HP/S", "ЗАКРЫВАЙ ИХ · КАЖДОЕ ОКНО = −20 HP/С"],
   "combat.popupsSafe": ["NO WINDOWS ACTIVE", "ОКОН НЕТ"],
   "combat.stable": ["YOU ARE CENTRED · THE SECTOR MOVES", "ТЫ В ЦЕНТРЕ · ДВИГАЕТСЯ СЕКТОР"],
 
@@ -530,6 +530,64 @@ const S: Dict = {
   "toast.lost": ["{host} lost", "{host} потерян"],
   "toast.connectionLost": ["Connection lost", "Соединение потеряно"],
   "toast.reward": ["+${credits} // +{xp} XP", "+${credits} // +{xp} XP"],
+
+  // ── Rarity divisions (Pet-RNG style) ────────────────────────────────────
+  "rarity.label": ["RARITY", "РЕДКОСТЬ"],
+  "rarity.legend": ["RARITY DIVISIONS", "РАЗДЕЛЕНИЯ РЕДКОСТИ"],
+  "rarity.common": ["COMMON", "ОБЫЧНЫЙ"],
+  "rarity.uncommon": ["UNCOMMON", "НЕОБЫЧНЫЙ"],
+  "rarity.rare": ["RARE", "РЕДКИЙ"],
+  "rarity.epic": ["EPIC", "ЭПИЧЕСКИЙ"],
+  "rarity.legendary": ["LEGENDARY", "ЛЕГЕНДАРНЫЙ"],
+  "rarity.mythic": ["MYTHIC", "МИФИЧЕСКИЙ"],
+
+  // ── Potion shop ─────────────────────────────────────────────────────────
+  "skill.tabShop": ["SHOP", "МАГАЗИН"],
+  "shop.seal": ["MERCHANT TERMINAL // ROTATING STOCK", "ТЕРМИНАЛ ТОРГОВЦА // СКЛАД ОБНОВЛЯЕТСЯ"],
+  "shop.title": ["Potion shop.", "Магазин зелий."],
+  "shop.desc": ["Buy potions for credits. The merchant rerolls his stock every 5 minutes.", "Покупай зелья за кредиты. Торговец обновляет ассортимент каждые 5 минут."],
+  "shop.restock": ["RESTOCK IN", "ОБНОВЛЕНИЕ ЧЕРЕЗ"],
+  "shop.buy": ["BUY", "КУПИТЬ"],
+  "shop.inStock": ["IN STOCK", "В НАЛИЧИИ"],
+  "shop.outOfStock": ["OUT OF STOCK", "НЕТ В НАЛИЧИИ"],
+  "shop.inventoryFull": ["INVENTORY FULL", "ИНВЕНТАРЬ ПОЛОН"],
+  "shop.noCredits": ["NOT ENOUGH CREDITS", "НЕ ХВАТАЕТ КРЕДИТОВ"],
+  "shop.bought": ["{name} purchased for ${price}", "{name} куплен за ${price}"],
+  "shop.duration": ["DURATION", "ДЛИТЕЛЬНОСТЬ"],
+  "shop.seconds": ["{seconds} s", "{seconds} сек."],
+  "shop.rarityNote": ["Strength potions are the rarest, speed potions are almost always in stock.", "Зелья силы — самые редкие, зелья скорости почти всегда в наличии."],
+
+  // ── Potions & inventory ─────────────────────────────────────────────────
+  "potion.strength": ["Potion of Strength", "Зелье Силы"],
+  "potion.speed": ["Potion of Speed", "Зелье Скорости"],
+  "potion.regen": ["Potion of Regeneration", "Зелье Регенерации"],
+  "potion.strengthDesc": ["+50% damage for 10 s.", "+50% к урону на 10 сек."],
+  "potion.speedDesc": ["+50% movement speed for 10 s.", "+50% к скорости на 10 сек."],
+  "potion.regenDesc": ["Restores +5 HP every second for 10 s.", "Восстанавливает +5 HP каждую секунду в течение 10 сек."],
+  "inv.title": ["POTION BELT", "ИНВЕНТАРЬ ЗЕЛИЙ"],
+  "inv.slots": ["SLOTS {used}/{total}", "СЛОТЫ {used}/{total}"],
+  "inv.empty": ["EMPTY", "ПУСТО"],
+  "inv.active": ["ACTIVE EFFECTS", "АКТИВНЫЕ ЭФФЕКТЫ"],
+  "inv.hint": ["CLICK A SLOT OR PRESS 1…{max}", "НАЖМИ СЛОТ ИЛИ КЛАВИШУ 1…{max}"],
+  "inv.expand": ["Expand slots in the skill tree", "Расширь слоты в древе навыков"],
+  "inv.potionPicked": ["POTION ACQUIRED · {name}", "ЗЕЛЬЕ ПОЛУЧЕНО · {name}"],
+  "inv.potionFull": ["Inventory full — the potion is lost", "Инвентарь полон — зелье потеряно"],
+
+  // ── Offline session ─────────────────────────────────────────────────────
+  "offline.exit": ["LEAVE OFFLINE MODE", "ВЫЙТИ ИЗ ОФЛАЙНА"],
+  "offline.exitDone": ["Offline session closed. Saved profile restored.", "Офлайн-сессия закрыта. Сохранённый профиль восстановлен."],
+  "offline.menuKeep": ["Offline run stays active — the menu does not quit it.", "Офлайн-забег сохраняется — меню не завершает его."],
+  "offline.exitHint": ["To leave offline: sign in / register — or press the button below.", "Чтобы выйти из офлайна: войди / зарегистрируйся — или нажми кнопку ниже."],
+  "leaderboard.offlineNote": ["OFFLINE PLAY IS NEVER RANKED — SIGN IN TO APPEAR HERE", "ОФЛАЙН-ИГРА НЕ ПОПАДАЕТ В РЕЙТИНГ — ВОЙДИ В АККАУНТ"],
+
+  // ── Endless fury (level 16+) ────────────────────────────────────────────
+  "endless.fury": ["RED SECTOR // LEVEL 16+ // ANOMALIES ACTIVE", "КРАСНЫЙ СЕКТОР // УРОВЕНЬ 16+ // АНОМАЛИИ АКТИВНЫ"],
+  "endless.spikeHint": ["Click the spike circles 5–10 times! 3 on screen = −45 HP/s.", "Кликай по кругам с шипами 5–10 раз! 3 штуки = −45 HP/с."],
+  "spike.name": ["SPIKE ANOMALY", "АНОМАЛИЯ-ШИП"],
+  "spike.clicksLeft": ["{left} clicks left", "осталось кликов: {left}"],
+  "arena.spikes": ["SPIKE ANOMALIES", "АНОМАЛИИ-ШИПЫ"],
+  "arena.spikeDrain": ["3+ ANOMALIES: −45 HP/S!", "3+ АНОМАЛИИ: −45 HP/С!"],
+  "loot.potionChest": ["POTION IN THE CHEST", "ЗЕЛЬЕ В СУНДУКЕ"],
 };
 
 function format(template: string, vars?: Record<string, string | number>): string {
@@ -557,6 +615,7 @@ const SKILL_NAME: Record<string, Pair> = {
   h10: ["Volley", "Шквал"], h11: ["Rift", "Разлом"], h12: ["Hyper Resonance", "Гиперрезонанс"],
   dash: ["Phase Dash", "Фазовый разгон"], dash_dist: ["Inertia", "Инерция"], dash_cd: ["Quick Recovery", "Быстрый возврат"],
   dash_power: ["Slasher", "Кромсатель"],
+  h13: ["Precise Barrel", "Точный ствол"], h14: ["Handload Round", "Кустарный патрон"], h15: ["Pulse Mode", "Импульсный режим"],
   w1: ["Kevlar Mesh", "Кевларовая сетка"], w2: ["Plating", "Пластины"], w3: ["Reflex", "Рефлекс"],
   w4: ["Thermal Regulation", "Терморегуляция"], w5: ["Biofiber", "Биоволокно"], w6: ["Regeneration", "Регенерация"],
   w7: ["Compensators", "Компенсаторы"], w8: ["Ablation", "Абляция"], w9: ["Leech", "Пиявка"],
@@ -566,6 +625,9 @@ const SKILL_NAME: Record<string, Pair> = {
   o7: ["Merge", "Слияние"], o8: ["Neuroscan", "Нейроскан"], o9: ["Phantom", "Фантом"],
   o10: ["Legacy", "Наследие"], o11: ["Timing", "Хронометраж"], o12: ["Anomaly", "Аномалия"],
   magnet: ["Loot Magnet", "Магнит добычи"], magnet2: ["Tesla Coil", "Тесла-катушка"], magnet3: ["Anomalous Draw", "Аномальный приток"],
+  w13: ["Nanite Frame", "Нанитный каркас"], w14: ["Stabilizer", "Стабилизатор"], w15: ["Cryptochamber", "Криптокамера"],
+  o13: ["Shadow Broker", "Теневой брокер"], o14: ["Profiler", "Профилировщик"], o15: ["Black Vault", "Чёрный сейф"],
+  slot1: ["Inventory Slot I", "Слот инвентаря I"], slot2: ["Inventory Slot II", "Слот инвентаря II"], slot3: ["Inventory Slot III", "Слот инвентаря III"],
 };
 
 const SKILL_DETAIL: Record<string, Pair> = {
@@ -575,22 +637,26 @@ const SKILL_DETAIL: Record<string, Pair> = {
   h5: ["+7% critical chance.", "Шанс крита +7%."], h6: ["Critical multiplier +0.25.", "Множитель крита +0.25."],
   h7: ["Fire rate improved by 0.035 s.", "Скорострельность +0.035 сек."], h8: ["Bullets pierce +1 target.", "Пули пробивают +1 цель."],
   h9: ["+10 damage.", "+10 к урону."], h10: ["+1 projectile, faster fire by 0.02 s.", "+1 снаряд, скорострельность +0.02 сек."],
-  h11: ["Pierce +1 and +8% crit.", "Пробитие +1 и крит +8%."], h12: ["+14 damage and +0.2 critical multiplier.", "+14 урона и +0.2 к множителю крита."],
+  h11: ["Pierce +1 and +8% crit.", "Пробитие +1 и крит +8%."], h12: ["+11 damage and +0.2 critical multiplier.", "+11 урона и +0.2 к множителю крита."],
+  h13: ["+4 damage. A weak but cheap upgrade.", "+4 к урону. Слабый, но дешёвый апгрейд."], h14: ["+2 damage and +1% crit chance.", "+2 к урону и +1% к криту."], h15: ["Fire rate improved by 0.025 s. A small boost.", "Скорострельность +0.025 сек. Небольшой прирост."],
   dash: ["Unlocks the slide: a dash with a knife and brief invulnerability. Space / Shift.", "Открывает слайд: рывок с ножем и неуязвимостью. Пробел / Shift."],
   dash_dist: ["+90 to slide distance.", "+90 к длине слайда."], dash_cd: ["−0.9 s to slide cooldown.", "−0.9 сек. к перезарядке слайда."],
   dash_power: ["+60 knife damage while sliding.", "+60 к урону ножа во время слайда."],
   w1: ["+25 maximum health.", "+25 к максимальному здоровью."], w2: ["+22 health.", "+22 к здоровью."],
   w3: ["+20 movement speed.", "+20 к скорости передвижения."], w4: ["Incoming damage reduced by 4%.", "Урон по тебе снижен на 4%."],
-  w5: ["+30 health and +6 healing per kill.", "+30 к здоровью и +6 к лечению за убийство."], w6: ["Regenerate 1.4 HP/s after taking damage.", "Восстановление 1.4 HP/сек после урона."],
+  w5: ["+30 health and +6 healing per kill.", "+30 к здоровью и +6 к лечению за убийство."], w6: ["Regenerate 0.9 HP/s after taking damage.", "Восстановление 0.9 HP/сек после урона."],
   w7: ["+16 speed and −3% damage taken.", "+16 скорости и −3% урона."], w8: ["Incoming damage reduced by 7%.", "Урон по тебе снижен на 7%."],
-  w9: ["+5 health per kill.", "+5 здоровья за каждое убийство."], w10: ["+2.2 HP/s and +18 health.", "+2.2 HP/сек и +18 к здоровью."],
-  w11: ["+50 health and −5% damage taken.", "+50 к здоровью и −5% урона."], w12: ["−8% damage taken, +2.6 HP/s.", "−8% урона, +2.6 HP/сек."],
+  w9: ["+5 health per kill.", "+5 здоровья за каждое убийство."], w10: ["+1.4 HP/s and +14 health.", "+1.4 HP/сек и +14 к здоровью."],
+  w11: ["+50 health and −5% damage taken.", "+50 к здоровью и −5% урона."], w12: ["−7% damage taken, +1.6 HP/s.", "−7% урона, +1.6 HP/сек."],
   o1: ["+10% credits per network.", "+10% кредитов с каждой сети."], o2: ["+8% XP per session.", "+8% опыта за сеанс."],
   o3: ["−3% damage taken and +10 speed.", "−3% урона и +10 к скорости."], o4: ["+10% credits.", "+10% кредитов."],
   o5: ["+7% XP and +5% credits.", "+7% опыта и +5% кредитов."], o6: ["Incoming damage reduced by 5%.", "Урон по тебе снижен на 5%."],
   o7: ["+12% credits.", "+12% кредитов."], o8: ["+11% XP and +6 healing per kill.", "+11% опыта и +6 к лечению."],
   o9: ["−6% damage taken and +14 speed.", "−6% урона и +14 к скорости."], o10: ["+16% XP.", "+16% опыта."],
-  o11: ["+9% credits and +9% XP.", "+9% кредитов и +9% опыта."], o12: ["+18% credits and −4% damage taken.", "+18% кредитов и −4% урона."],
+  o11: ["+9% credits and +9% XP.", "+9% кредитов и +9% опыта."], o12: ["+14% credits and −4% damage taken.", "+14% кредитов и −4% урона."],
+  w13: ["+18 health. A weak but cheap upgrade.", "+18 к здоровью. Слабый, но дешёвый апгрейд."], w14: ["+3 healing per kill and +12 health.", "+3 к лечению за убийство и +12 здоровья."], w15: ["+22 health and −2% damage taken.", "+22 к здоровью и −2% урона."],
+  o13: ["+6% credits. A weak but cheap upgrade.", "+6% кредитов. Слабый, но дешёвый апгрейд."], o14: ["+5% XP. A small boost.", "+5% опыта. Небольшой прирост."], o15: ["+10% credits.", "+10% кредитов."],
+  slot1: ["+1 potion inventory slot.", "+1 слот для зелий в инвентаре."], slot2: ["+1 potion inventory slot.", "+1 слот для зелий в инвентаре."], slot3: ["+1 potion inventory slot.", "+1 слот для зелий в инвентаре."],
   magnet: ["+90 pickup radius for XP and credits.", "+90 к радиусу подбора опыта и денег."],
   magnet2: ["+120 pickup radius.", "+120 к радиусу подбора."], magnet3: ["+150 pickup radius.", "+150 к радиусу подбора."],
 };
@@ -656,6 +722,7 @@ const EFFECT_TEXT: Record<string, Pair> = {
   dashUnlocked: ["PHASE SLIDE", "ФАЗОВЫЙ СЛАЙД"], dashDistance: ["SLIDE DISTANCE", "ДЛИНА СЛАЙДА"],
   dashCooldown: ["SLIDE COOLDOWN", "ПЕРЕЗАРЯДКА СЛАЙДА"], dashDamage: ["KNIFE DAMAGE", "УРОН НОЖА"],
   magnetRadius: ["MAGNET RADIUS", "РАДИУС МАГНИТА"],
+  inventorySlots: ["INVENTORY SLOTS", "СЛОТЫ ИНВЕНТАРЯ"],
 };
 
 export function skillName(id: string, lang: Lang): string {

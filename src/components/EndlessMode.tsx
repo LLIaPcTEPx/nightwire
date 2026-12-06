@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Arena, { type SkillPickupNotice, type Spoils } from "./Arena";
 import DoxGate from "./DoxGate";
 import { skillDetail, skillName, t, type Lang } from "../game/i18n";
 import { getGameStats } from "../game/data";
+import { usePotionEffects } from "../game/potions";
 import { SKILL_MAP, SKILL_ROOT_ID } from "../game/skills";
-import type { NetworkNode } from "../game/types";
+import type { NetworkNode, PotionId } from "../game/types";
 import type { GraphicsLevel } from "../game/settings";
 
 interface EndlessModeProps {
@@ -14,8 +15,12 @@ interface EndlessModeProps {
   level: number;
   xp: number;
   xpRequired: number;
+  /** Potion slots from the skill tree (1 by default). */
+  potionSlots: number;
   onEarn: (amount: number) => void;
   onSkillNotice: (notice: SkillPickupNotice) => void;
+  /** Level 16+ paints the whole screen red while the run lasts. */
+  onFury: (fury: boolean) => void;
   onExit: () => void;
 }
 
@@ -70,16 +75,29 @@ function initialRun(runId: number): RunState {
 /**
  * Endless mode: 5 waves per level, a boss every 5th level, one dox-gated
  * encrypted node per level. Only reward is +$15 every 60 seconds.
+ *
+ * Inventory rules: potions you bought with money are safe outside the run —
+ * the run starts with a CLEARED belt, refilled by chest drops. When the run
+ * ends, the saved game inventory comes back untouched.
  */
-export default function EndlessMode({ nickname, lang, graphics, level, xp, xpRequired, onEarn, onSkillNotice, onExit }: EndlessModeProps) {
+export default function EndlessMode({ nickname, lang, graphics, level, xp, xpRequired, potionSlots, onEarn, onSkillNotice, onFury, onExit }: EndlessModeProps) {
   const [run, setRun] = useState<RunState>(() => initialRun(1));
   // Endless is a roguelike: purchased profile skills are ignored; chest skills
   // apply only to this run and are reset when the run restarts or exits.
   const [runSkills, setRunSkills] = useState<string[]>([]);
+  // Run potion belt — cleared at the start; chest drops refill it.
+  const [runPotions, setRunPotions] = useState<PotionId[]>([]);
+  const potionRuntime = usePotionEffects();
   const runStats = useMemo(() => getGameStats([SKILL_ROOT_ID, ...runSkills], {}), [runSkills]);
   const runSkillSet = useMemo(() => Array.from(new Set([SKILL_ROOT_ID, ...runSkills])), [runSkills]);
   const onEarnRef = useRef(onEarn);
   onEarnRef.current = onEarn;
+
+  const fury = run.level > 15;
+  useEffect(() => {
+    onFury(fury);
+  }, [fury, onFury]);
+  useEffect(() => () => onFury(false), [onFury]);
 
   const collectRunSkill = useCallback((skillId: string) => {
     const skill = SKILL_MAP[skillId];
@@ -87,6 +105,11 @@ export default function EndlessMode({ nickname, lang, graphics, level, xp, xpReq
     setRunSkills((current) => current.includes(skillId) ? current : [...current, skillId]);
     onSkillNotice({ id: skill.id, name: skillName(skill.id, lang), detail: skillDetail(skill.id, lang) });
   }, [lang, onSkillNotice]);
+
+  /** A chest potion joins the run belt — unless every slot is full. */
+  const collectRunPotion = useCallback((id: PotionId) => {
+    setRunPotions((current) => current.length >= potionSlots ? current : [...current, id]);
+  }, [potionSlots]);
 
   // Endless pays exactly +$50 for every cleared computer.
   const advance = useCallback(() => {
@@ -125,14 +148,24 @@ export default function EndlessMode({ nickname, lang, graphics, level, xp, xpReq
   const restart = useCallback(() => {
     setRun((current) => initialRun(current.runId + 1));
     setRunSkills([]);
-  }, []);
+    // Fresh run — the belt is cleared again, effects are reset.
+    setRunPotions([]);
+    potionRuntime.reset();
+  }, [potionRuntime]);
+
+  const drinkFromSlot = useCallback((index: number) => {
+    const id = runPotions[index];
+    if (!id) return;
+    setRunPotions((current) => current.filter((_, slot) => slot !== index));
+    potionRuntime.drink(id);
+  }, [potionRuntime, runPotions]);
 
   const target = run.target;
   const encryptedIncoming = run.phase === "dox";
   const bossIncoming = run.wave === WAVES_PER_LEVEL && run.level % 5 === 0 && run.phase === "battle";
 
   return (
-    <div className="endless-screen" aria-label={t(lang, "endless.badge")}>
+    <div className="endless-screen" data-fury={fury ? "true" : undefined} aria-label={t(lang, "endless.badge")}>
       {run.phase === "dox" && (
         <DoxGate hostname={target.hostname} lang={lang} onSuccess={handleDoxSuccess} onCancel={onExit} />
       )}
@@ -151,6 +184,11 @@ export default function EndlessMode({ nickname, lang, graphics, level, xp, xpReq
           graphics={graphics}
           ownedSkills={runSkillSet}
           endlessMode
+          potions={runPotions}
+          potionSlots={potionSlots}
+          potionEffects={potionRuntime.effects}
+          onPotionUse={drinkFromSlot}
+          onPotionPickup={collectRunPotion}
           onSkillPickup={collectRunSkill}
           onSkillNotice={onSkillNotice}
           onFinish={handleFinish}
@@ -190,6 +228,8 @@ export default function EndlessMode({ nickname, lang, graphics, level, xp, xpReq
             <b>{t(lang, "endless.perComputer")}</b>
             <span>{t(lang, "endless.nodeBonus")}</span>
           </div>
+          {fury && <div className="endless-hud-note fury">{t(lang, "endless.fury")}</div>}
+          {fury && <div className="endless-hud-note warn">{t(lang, "endless.spikeHint")}</div>}
           {encryptedIncoming && <div className="endless-hud-note warn">{t(lang, "endless.encrypted")}</div>}
           {bossIncoming && <div className="endless-hud-note boss">{t(lang, "endless.boss")}</div>}
           <div className="endless-hud-note">{t(lang, "endless.popupHint")}</div>

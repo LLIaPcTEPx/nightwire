@@ -22,6 +22,7 @@ export const EFFECT_LABELS: Record<StatKey, string> = {
   dashCooldown: "ПЕРЕЗАРЯДКА СЛАЙДА",
   dashDamage: "УРОН НОЖА",
   magnetRadius: "РАДИУС МАГНИТА",
+  inventorySlots: "СЛОТЫ ИНВЕНТАРЯ",
 };
 
 const PERCENT_KEYS: StatKey[] = [

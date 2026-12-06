@@ -5,6 +5,8 @@ import type { LeaderboardEntry, LeaderboardMetric } from "../game/types";
 
 interface LeaderboardPanelProps {
   lang: Lang;
+  /** Offline sessions are never ranked — show the warning strip. */
+  offline?: boolean;
   onClose: () => void;
 }
 
@@ -14,7 +16,7 @@ const METRICS: { id: LeaderboardMetric; key: string; icon: string }[] = [
   { id: "hacked", key: "leaderboard.hacked", icon: "⌘" },
 ];
 
-export default function LeaderboardPanel({ lang, onClose }: LeaderboardPanelProps) {
+export default function LeaderboardPanel({ lang, offline = false, onClose }: LeaderboardPanelProps) {
   const [metric, setMetric] = useState<LeaderboardMetric>("credits");
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +48,10 @@ export default function LeaderboardPanel({ lang, onClose }: LeaderboardPanelProp
           </div>
           <button className="icon-close" onClick={onClose} aria-label={t(lang, "leaderboard.close")}>×</button>
         </header>
+
+        {offline && (
+          <div className="leaderboard-offline-note" role="status">⚠ {t(lang, "leaderboard.offlineNote")}</div>
+        )}
 
         <nav className="leaderboard-tabs" role="tablist" aria-label={t(lang, "leaderboard.title")}>
           {METRICS.map((entry) => (

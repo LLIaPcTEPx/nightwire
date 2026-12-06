@@ -1,0 +1,294 @@
+/* ── Potion belt (in-combat inventory, right side, vertical) ──────────── */
+.potion-rack {
+  position: fixed;
+  z-index: 300;
+  top: 322px;
+  right: clamp(18px, 3vw, 44px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 86px;
+  padding: 9px 8px 8px;
+  border: 1px solid rgba(150, 230, 200, .22);
+  background: linear-gradient(165deg, rgba(12, 22, 22, .92), rgba(6, 10, 12, .94));
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .42);
+  font-family: var(--mono);
+  user-select: none;
+}
+.potion-rack-title { display: flex; flex-direction: column; gap: 3px; padding-bottom: 6px; border-bottom: 1px solid rgba(150, 230, 200, .14); }
+.potion-rack-title span { color: #8fd7bd; font: 700 7px var(--mono); letter-spacing: .12em; }
+.potion-rack-title b { color: #6e9187; font: 6px var(--mono); letter-spacing: .08em; }
+.potion-rack-slots { display: flex; flex-direction: column; gap: 7px; }
+.potion-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 58px;
+  border: 1px solid rgba(150, 230, 200, .18);
+  background: rgba(10, 18, 20, .72);
+  cursor: pointer;
+  transition: transform .14s, border-color .2s, box-shadow .2s, background .2s;
+}
+.potion-slot.is-filled { border-color: rgba(150, 230, 200, .42); background: rgba(16, 32, 32, .82); }
+.potion-slot.is-filled:hover { transform: translateY(-1px); border-color: rgba(190, 255, 228, .8); box-shadow: 0 6px 18px rgba(0, 0, 0, .35), 0 0 16px rgba(126, 255, 214, .16); }
+.potion-slot:disabled { cursor: not-allowed; opacity: .62; }
+.potion-slot-key {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  color: #78907f;
+  font: 700 7px var(--mono);
+}
+.potion-slot-empty { color: #52635c; font: 6px var(--mono); letter-spacing: .12em; }
+
+/* Flask: coloured glass with a cork. Colour lives in --potion-color. */
+.potion-flask {
+  position: relative;
+  display: inline-block;
+  width: 26px;
+  height: 30px;
+  border: 1.5px solid var(--potion-color, #8fd7bd);
+  border-radius: 5px 5px 9px 9px;
+  background:
+    linear-gradient(180deg, transparent 26%, var(--potion-color, #8fd7bd) 26%, color-mix(in srgb, var(--potion-color, #8fd7bd) 55%, transparent) 100%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--potion-color, #8fd7bd) 45%, transparent), inset 3px 4px 6px rgba(255, 255, 255, .18);
+}
+.potion-flask::before {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 10px;
+  height: 8px;
+  content: "";
+  border: 1.5px solid var(--potion-color, #8fd7bd);
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+  background: rgba(14, 22, 26, .95);
+  transform: translateX(-50%);
+}
+.potion-flask::after {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 13px;
+  height: 5px;
+  content: "";
+  border-radius: 2px;
+  background: #c9b28e;
+  transform: translateX(-50%);
+}
+.potion-flask.small { width: 18px; height: 21px; border-radius: 4px 4px 7px 7px; }
+.potion-flask.small::before { top: -5px; width: 7px; height: 6px; }
+.potion-flask.small::after { top: -8px; width: 9px; height: 4px; }
+
+.potion-rack-hint { color: #587066; font: 6px/1.5 var(--mono); letter-spacing: .05em; text-align: center; }
+.potion-rack-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  padding-top: 7px;
+  border-top: 1px solid rgba(150, 230, 200, .14);
+}
+.potion-effect-timer { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 30px; }
+.potion-effect-icon { width: 14px; height: 14px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 50%; box-shadow: 0 0 10px rgba(255, 255, 255, .18); }
+.potion-effect-timer b { color: #fff; font: 700 9px var(--mono); letter-spacing: .04em; text-shadow: 0 0 8px rgba(255, 255, 255, .35); }
+
+/* Drink animation: the flask rises and fades — the effect lands after it. */
+.potion-drink-anim {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: potion-drink .65s cubic-bezier(.2, .8, .2, 1) both;
+}
+.potion-drink-anim .potion-flask.is-drinking { animation: flask-glow .65s ease-in-out infinite; }
+.potion-drink-anim b {
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, .3);
+  color: #fff;
+  background: rgba(8, 12, 16, .85);
+  font: 700 7px var(--mono);
+  letter-spacing: .1em;
+  white-space: nowrap;
+}
+@keyframes potion-drink {
+  0% { opacity: 0; transform: translate(-50%, 16px) scale(.7); }
+  35% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(1); }
+}
+@keyframes flask-glow {
+  0%, 100% { box-shadow: 0 0 14px color-mix(in srgb, var(--potion-color, #8fd7bd) 45%, transparent); }
+  50% { box-shadow: 0 0 30px color-mix(in srgb, var(--potion-color, #8fd7bd) 85%, transparent); }
+}
+
+@media (max-width: 620px) {
+  .potion-rack { top: 240px; right: 12px; width: 68px; padding: 7px 6px; }
+  .potion-slot { height: 46px; }
+  .potion-flask { width: 21px; height: 24px; }
+  .potion-rack-hint { display: none; }
+}
+
+.endless-hud-note.fury { color: #ff8f96; font-weight: 700; letter-spacing: .12em; }
+
+/* ── Spike anomaly counter (red sector) ───────────────────────────────── */
+.spike-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 110, 90, .3);
+  color: #ff9c8c;
+  font: 7px var(--mono);
+  letter-spacing: .08em;
+}
+.spike-counter.is-danger { border-color: rgba(255, 90, 70, .7); color: #ffd2c8; animation: spike-alarm 1s ease-in-out infinite; }
+.spike-counter em { color: #ff6850; font: 700 6.5px var(--mono); font-style: normal; }
+@keyframes spike-alarm {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 90, 70, 0); }
+  50% { box-shadow: 0 0 14px rgba(255, 90, 70, .35); }
+}
+
+/* ── Fury wash: the whole screen turns red in the endless red sector ──── */
+.fury-wash {
+  position: fixed;
+  z-index: 260;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: color;
+  background: radial-gradient(ellipse at 50% 40%, #ff3422 0%, #c2160c 58%, #7c0b06 100%);
+  transition: opacity 1.15s ease;
+}
+
+/* ── Skill rarity divisions (Pet-RNG style) ───────────────────────────── */
+.node-rarity { pointer-events: none; filter: drop-shadow(0 0 5px rgba(255, 255, 255, .35)); }
+.detail-rarity {
+  padding: 3px 5px;
+  border: 1px solid rgba(196, 176, 110, .3);
+  font: 7px var(--mono);
+  letter-spacing: .14em;
+  white-space: nowrap;
+}
+.ability-rarity-legend {
+  position: absolute;
+  z-index: 5;
+  top: 44px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid rgba(196, 176, 110, .16);
+  background: rgba(8, 12, 15, .82);
+  pointer-events: none;
+}
+.rarity-legend-title { color: #8d846c; font: 700 6.5px var(--mono); letter-spacing: .18em; }
+.rarity-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 5px;
+  border: 1px solid rgba(196, 176, 110, .2);
+  font: 7px var(--mono);
+  letter-spacing: .12em;
+}
+.rarity-chip i { width: 6px; height: 6px; transform: rotate(45deg); }
+
+/* ── Merchant shop tab ────────────────────────────────────────────────── */
+.shop-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 26px 30px 30px;
+  animation: fade-in .25s ease both;
+}
+.shop-restock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 120px;
+  padding: 9px 12px;
+  border: 1px solid rgba(196, 176, 110, .22);
+  background: rgba(10, 14, 18, .7);
+}
+.shop-restock span { color: #8d846c; font: 7px var(--mono); letter-spacing: .14em; }
+.shop-restock b { color: #ffe9ae; font: 600 17px var(--mono); font-variant-numeric: tabular-nums; }
+
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 15px;
+  border: 1px solid rgba(196, 176, 110, .16);
+  background: linear-gradient(155deg, rgba(17, 22, 27, .92), rgba(9, 12, 16, .92));
+  animation: page-arrive .4s cubic-bezier(.2, .8, .2, 1) both;
+  transition: border-color .2s, transform .2s, opacity .2s;
+}
+.shop-card:hover { transform: translateY(-2px); border-color: rgba(240, 200, 82, .3); }
+.shop-card.is-out { opacity: .55; }
+.shop-card .shop-flask { margin: 2px 0 2px 4px; }
+.shop-info h3 { margin: 0; color: #ece5d2; font-size: 13px; font-weight: 550; }
+.shop-info p { margin: 6px 0 0; color: #93998f; font-size: 9.5px; line-height: 1.55; }
+.shop-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 10px; color: #7f887f; font: 7px var(--mono); letter-spacing: .08em; }
+.shop-count { color: #8d846c; }
+.shop-count.has-stock { color: #a9e6b8; }
+.shop-note { display: flex; align-items: center; gap: 8px; margin: 0; color: #788278; font: 7.5px/1.6 var(--mono); letter-spacing: .05em; }
+.shop-inventory {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 15px;
+  border: 1px solid rgba(196, 176, 110, .18);
+  background: rgba(10, 14, 18, .6);
+}
+.shop-inventory-title { color: #b9b39c; font: 8px var(--mono); letter-spacing: .14em; }
+.shop-inventory-slots { display: flex; gap: 7px; }
+.shop-inv-slot {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  border: 1px solid rgba(150, 230, 200, .18);
+  background: rgba(10, 18, 20, .72);
+}
+.shop-inv-slot.is-filled { border-color: rgba(150, 230, 200, .42); }
+.shop-inv-slot small { color: #52635c; font: 6px var(--mono); letter-spacing: .1em; }
+.shop-inventory-note { margin-left: auto; color: #788278; font: 7px var(--mono); letter-spacing: .06em; }
+
+@media (max-width: 980px) {
+  .shop-grid { grid-template-columns: 1fr; }
+  .shop-screen { padding: 18px 16px 22px; }
+  .ability-rarity-legend { display: none; }
+}
+
+/* ── Offline exit + leaderboard note ──────────────────────────────────── */
+.menu-account-btn.offline-exit-btn {
+  border-color: rgba(255, 150, 110, .5);
+  color: #ffc2a0;
+  background: rgba(80, 36, 18, .3);
+}
+.menu-account-btn.offline-exit-btn:hover { border-color: #ff9a6b; color: #ffe2d2; background: rgba(110, 48, 24, .45); }
+.leaderboard-offline-note {
+  margin: 12px 24px 0;
+  padding: 8px 11px;
+  border: 1px solid rgba(255, 150, 110, .4);
+  color: #ffc2a0;
+  background: rgba(80, 36, 18, .28);
+  font: 7px var(--mono);
+  letter-spacing: .11em;
+}
+@media (max-width: 620px) { .leaderboard-offline-note { margin: 10px 12px 0; } }

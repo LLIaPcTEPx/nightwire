@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { NORMAL_VARIANTS, rollEncounter, type EnemyShape, type EnemyVariant } from "../game/enemies";
 import { xpToNextLevel } from "../game/data";
 import { graphicsConfig, type GraphicsConfig, type GraphicsLevel } from "../game/settings";
 import { enemyName, enemySubtitle, popupPhrase, skillDetail, skillName, t, type Lang } from "../game/i18n";
 import { GLYPHS, SKILL_MAP } from "../game/skills";
+import { DRINK_ANIM_MS, POTIONS, formatMmSs, rollChestPotion } from "../game/potions";
 import PopupStorm, { type PopupWindow } from "./PopupStorm";
-import type { GameStats, NetworkNode } from "../game/types";
+import type { GameStats, NetworkNode, PotionEffects, PotionId } from "../game/types";
 
 export interface Spoils {
   xp: number;
@@ -30,6 +32,16 @@ interface ArenaProps {
   graphics: GraphicsLevel;
   ownedSkills: string[];
   endlessMode?: boolean;
+  /** Potion inventory: one entry per occupied slot (they never stack). */
+  potions?: PotionId[];
+  /** Total inventory slots (1 by default, more via the skill tree). */
+  potionSlots?: number;
+  /** Live potion-effect timers, shared with the menu between fights. */
+  potionEffects?: PotionEffects;
+  /** Drink a potion from slot `index`: animation first, effect after. */
+  onPotionUse?: (index: number) => void;
+  /** A chest potion was picked up (endless run inventory). */
+  onPotionPickup?: (id: PotionId) => void;
   onSkillPickup?: (skillId: string) => void;
   onSkillNotice?: (notice: SkillPickupNotice) => void;
   onFinish: (won: boolean, combatDurationMs: number, spoils: Spoils) => void;
@@ -79,9 +91,10 @@ interface Enemy {
 
 interface Loot {
   id: number;
-  kind: "xp" | "money" | "skill";
+  kind: "xp" | "money" | "skill" | "potion";
   amount: number;
   skillId?: string;
+  potionId?: PotionId;
   x: number;
   y: number;
   vx: number;
@@ -100,6 +113,21 @@ interface Chest {
   hits: number;
   flash: number;
   skillId?: string;
+  potionId?: PotionId;
+}
+
+/** Fury-mode anomaly: a spiky circle drifting across the screen. Click it to death. */
+interface Spike {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  clicksLeft: number;
+  maxClicks: number;
+  flash: number;
+  spin: number;
 }
 
 interface Particle {
@@ -136,6 +164,8 @@ interface CombatState {
   bullets: Bullet[];
   loot: Loot[];
   chest: Chest;
+  spikes: Spike[];
+  nextSpikeAt: number;
   particles: Particle[];
   collectedXp: number;
   collectedMoney: number;
@@ -170,6 +200,7 @@ interface HudState {
   chestHits: number;
   totalEnemies: number;
   dashIn: number;
+  spikes: number;
 }
 
 type MoveDir = "up" | "down" | "left" | "right";
@@ -240,9 +271,13 @@ function spawnCombat(target: NetworkNode, stats: GameStats, ownedSkills: string[
   });
 
   const chestAngle = random(0, Math.PI * 2);
-  const chestDistance = random(290, 430);
+  // The chest spawns far away — the golden guide line is your map to it.
+  const chestDistance = random(560, 820);
   const possibleChestSkills = Object.keys(SKILL_MAP).filter((id) => id !== "core" && !ownedSkills.includes(id));
-  const chestSkill = endlessMode && possibleChestSkills.length > 0 && Math.random() < 0.35
+  // Endless: the rare chest slot holds a skill upgrade OR a potion — more
+  // expensive potions drop much less often.
+  const chestPotion = endlessMode ? rollChestPotion() : null;
+  const chestSkill = !chestPotion && endlessMode && possibleChestSkills.length > 0 && Math.random() < 0.35
     ? possibleChestSkills[Math.floor(Math.random() * possibleChestSkills.length)]
     : undefined;
 
@@ -277,7 +312,10 @@ function spawnCombat(target: NetworkNode, stats: GameStats, ownedSkills: string[
       hits: 0,
       flash: 0,
       skillId: chestSkill,
+      potionId: chestPotion ?? undefined,
     },
+    spikes: [],
+    nextSpikeAt: 6,
     particles: [],
     collectedXp: 0,
     collectedMoney: 0,
@@ -558,6 +596,101 @@ function drawChest(ctx: CanvasRenderingContext2D, chest: Chest, x: number, y: nu
   ctx.restore();
 }
 
+/** Potion flask drawn as a loot orb and in the inventory rack. */
+export function drawPotionFlask(ctx: CanvasRenderingContext2D, id: PotionId, size: number, time: number) {
+  const def = POTIONS[id];
+  const wobble = Math.sin(time * 3) * size * 0.05;
+  ctx.save();
+  ctx.translate(0, wobble);
+  ctx.shadowColor = def.glow;
+  ctx.shadowBlur = size * 0.9;
+  // Glass body
+  ctx.fillStyle = "rgba(10, 16, 22, .92)";
+  roundedRect(ctx, -size * 0.34, -size * 0.18, size * 0.68, size * 0.78, size * 0.2);
+  ctx.fill();
+  // Coloured liquid
+  const liquid = ctx.createLinearGradient(0, size * 0.02, 0, size * 0.58);
+  liquid.addColorStop(0, def.color);
+  liquid.addColorStop(1, `${def.color}99`);
+  ctx.fillStyle = liquid;
+  roundedRect(ctx, -size * 0.27, size * 0.02, size * 0.54, size * 0.52, size * 0.15);
+  ctx.fill();
+  // Neck + cork
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(18, 26, 32, .95)";
+  roundedRect(ctx, -size * 0.12, -size * 0.42, size * 0.24, size * 0.28, size * 0.07);
+  ctx.fill();
+  ctx.strokeStyle = def.color;
+  ctx.lineWidth = Math.max(1, size * 0.05);
+  ctx.stroke();
+  ctx.fillStyle = "#d9c9a6";
+  roundedRect(ctx, -size * 0.15, -size * 0.52, size * 0.3, size * 0.13, size * 0.05);
+  ctx.fill();
+  // Highlight
+  ctx.fillStyle = "rgba(255,255,255,.4)";
+  roundedRect(ctx, -size * 0.2, size * 0.08, size * 0.09, size * 0.3, size * 0.05);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Fury-mode anomaly: a spiky circle that must be clicked to death. */
+function drawSpike(ctx: CanvasRenderingContext2D, spike: Spike, x: number, y: number, time: number, lang: Lang) {
+  const { radius } = spike;
+  const pulse = 1 + Math.sin(time * 4 + spike.spin) * 0.07;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(spike.spin + time * 0.7);
+
+  // Spikes
+  ctx.shadowColor = "rgba(255, 74, 58, .8)";
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = spike.flash > 0 ? "#ffe3d8" : "#b3271c";
+  polygon(ctx, 12, radius * 1.42 * pulse, 0.62);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Body
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * pulse, 0, Math.PI * 2);
+  ctx.closePath();
+  const body = ctx.createRadialGradient(0, -radius * 0.2, radius * 0.1, 0, 0, radius);
+  body.addColorStop(0, spike.flash > 0 ? "#ffb9a8" : "#7c1710");
+  body.addColorStop(1, "#3b0a08");
+  ctx.fillStyle = body;
+  ctx.fill();
+  ctx.strokeStyle = "#ff6850";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Eye
+  ctx.rotate(-(spike.spin + time * 0.7));
+  ctx.fillStyle = "#ffd9cf";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius * 0.34, radius * 0.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#2b0705";
+  ctx.beginPath();
+  ctx.arc(Math.sin(time * 2 + spike.spin) * radius * 0.1, 0, radius * 0.11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Clicks left — small red pips above the body
+  const pips = spike.maxClicks;
+  const pipY = y - radius * 1.9;
+  for (let index = 0; index < pips; index += 1) {
+    const pipX = x - (pips * 6) / 2 + index * 6;
+    ctx.fillStyle = index < spike.clicksLeft ? "#ff8b78" : "rgba(255, 139, 120, .22)";
+    ctx.fillRect(pipX, pipY, 4, 4);
+  }
+
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "600 8px ui-monospace, SFMono-Regular, monospace";
+  ctx.fillStyle = "#ffb3a3";
+  ctx.fillText(`${t(lang, "spike.name")} · ${t(lang, "spike.clicksLeft", { left: spike.clicksLeft })}`, x, pipY - 7);
+  ctx.restore();
+}
+
 function drawScene(ctx: CanvasRenderingContext2D, game: CombatState, width: number, height: number, dpr: number, nickname: string, input: InputState, lang: Lang) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
@@ -647,6 +780,25 @@ function drawScene(ctx: CanvasRenderingContext2D, game: CombatState, width: numb
     ctx.stroke();
     ctx.restore();
 
+    // Trail beacons along the golden path — the chest is far, follow the dots.
+    const pathLength = Math.hypot(chestPoint.x - spawnPoint.x, chestPoint.y - spawnPoint.y);
+    const beaconCount = Math.max(1, Math.floor(pathLength / 110));
+    ctx.save();
+    for (let index = 1; index <= beaconCount; index += 1) {
+      const mix = index / (beaconCount + 1);
+      const dotX = spawnPoint.x + (chestPoint.x - spawnPoint.x) * mix;
+      const dotY = spawnPoint.y + (chestPoint.y - spawnPoint.y) * mix;
+      const glow = 0.3 + Math.sin(game.time * 3 + index * 1.7) * 0.18;
+      ctx.fillStyle = `rgba(255, 215, 124, ${glow})`;
+      ctx.shadowColor = "#ffd37a";
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 2.6, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
     ctx.save();
     const beacon = ctx.createRadialGradient(chestPoint.x, chestPoint.y, 2, chestPoint.x, chestPoint.y, 60);
     beacon.addColorStop(0, "rgba(255, 215, 124, .24)");
@@ -733,6 +885,8 @@ function drawScene(ctx: CanvasRenderingContext2D, game: CombatState, width: numb
         ctx.restore();
       }
       ctx.restore();
+    } else if (drop.kind === "potion" && drop.potionId) {
+      drawPotionFlask(ctx, drop.potionId, 30, game.time);
     } else {
       ctx.shadowColor = "#ffd16a";
       ctx.shadowBlur = 10;
@@ -752,6 +906,11 @@ function drawScene(ctx: CanvasRenderingContext2D, game: CombatState, width: numb
     const position = screenPoint(enemy.x, enemy.y);
     if (position.x < -120 || position.x > width + 120 || position.y < -120 || position.y > height + 120) continue;
     drawEnemy(ctx, enemy, position.x, position.y, game.time, lang);
+  }
+
+  for (const spike of game.spikes) {
+    const position = screenPoint(spike.x, spike.y);
+    drawSpike(ctx, spike, position.x, position.y, game.time, lang);
   }
 
   for (const bullet of game.bullets) {
@@ -1007,6 +1166,21 @@ function openChest(game: CombatState) {
       phase: random(0, Math.PI * 2),
     });
   }
+  if (game.chest.potionId) {
+    game.loot.push({
+      id: game.nextId++,
+      kind: "potion",
+      amount: 0,
+      potionId: game.chest.potionId,
+      x: game.chest.x,
+      y: game.chest.y - 16,
+      vx: random(-80, 80),
+      vy: -random(120, 220),
+      life: 35,
+      phase: random(0, Math.PI * 2),
+    });
+    game.particles.push(makeParticle(game.chest.x, game.chest.y - 52, POTIONS[game.chest.potionId].color, 1, 2.2, "ЗЕЛЬЕ В СУНДУКЕ"));
+  }
   game.particles.push(makeParticle(game.chest.x, game.chest.y - 30, "#ffe2a6", 1, 2.4, `СУНДУК: +${game.chest.xp} XP / +$${game.chest.money}`));
 }
 
@@ -1025,11 +1199,37 @@ function strikeChest(game: CombatState) {
 /** Live quality settings for the render helpers (one arena is active at a time). */
 let Q: GraphicsConfig = graphicsConfig("high");
 
-export default function Arena({ target, nickname, stats, reward, level, xp, xpRequired, lang, graphics, ownedSkills, endlessMode = false, onSkillPickup, onSkillNotice, onFinish, onAbandon, onMenu, cipherTimeMs = 0 }: ArenaProps) {
+export default function Arena({ target, nickname, stats, reward, level, xp, xpRequired, lang, graphics, ownedSkills, endlessMode = false, potions, potionSlots = 0, potionEffects, onPotionUse, onPotionPickup, onSkillPickup, onSkillNotice, onFinish, onAbandon, onMenu, cipherTimeMs = 0 }: ArenaProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inputRef = useRef<InputState>({ keys: new Set(), pointerKeys: new Set(), mouseX: 0, mouseY: 0, firing: false, dashQueued: false });
   const statsRef = useRef(stats);
   statsRef.current = stats;
+  const effectsRef = useRef<PotionEffects>(potionEffects ?? { strength: 0, speed: 0, regen: 0 });
+  effectsRef.current = potionEffects ?? { strength: 0, speed: 0, regen: 0 };
+  const potionsRef = useRef(potions);
+  potionsRef.current = potions;
+  const potionUseRef = useRef(onPotionUse);
+  potionUseRef.current = onPotionUse;
+  const potionPickupRef = useRef(onPotionPickup);
+  potionPickupRef.current = onPotionPickup;
+  const potionSlotsRef = useRef(potionSlots);
+  potionSlotsRef.current = potionSlots;
+  const drinkLockRef = useRef(false);
+  const [drinkFx, setDrinkFx] = useState<{ id: PotionId; key: number } | null>(null);
+
+  /** Slot click / hotkey: play the drink animation first, then the effect lands. */
+  function drinkPotion(index: number) {
+    const belt = potionsRef.current ?? [];
+    const id = belt[index];
+    if (!id || drinkLockRef.current) return;
+    drinkLockRef.current = true;
+    setDrinkFx({ id, key: Date.now() });
+    potionUseRef.current?.(index);
+    window.setTimeout(() => {
+      drinkLockRef.current = false;
+      setDrinkFx(null);
+    }, DRINK_ANIM_MS);
+  }
   const finishRef = useRef(onFinish);
   finishRef.current = onFinish;
   const skillPickupRef = useRef(onSkillPickup);
@@ -1069,6 +1269,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
     chestHits: 0,
     totalEnemies: target.enemyCount,
     dashIn: 0,
+    spikes: 0,
   });
 
   useEffect(() => {
@@ -1095,6 +1296,8 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
     });
 
     const game = spawnCombat(target, statsRef.current, ownedSkillsRef.current, endlessMode);
+    /** Endless level 16+: the red sector with spike anomalies. */
+    const furyMode = endlessMode && target.level > 15;
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -1123,6 +1326,22 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
       if (event.button !== 0) return;
       input.firing = true;
       pointerMove(event);
+      // Fury anomalies swallow clicks: 5–10 hits burst one.
+      const worldX = game.playerX + (input.mouseX - width / 2);
+      const worldY = game.playerY + (input.mouseY - height / 2);
+      for (const spike of game.spikes) {
+        if (spike.clicksLeft <= 0) continue;
+        if (Math.hypot(spike.x - worldX, spike.y - worldY) < spike.radius * 1.55) {
+          spike.clicksLeft -= 1;
+          spike.flash = 0.16;
+          game.particles.push(makeParticle(spike.x, spike.y - spike.radius * 1.7, "#ff8b78", 1, 0.6, `×${spike.clicksLeft}`));
+          if (spike.clicksLeft <= 0) {
+            addExplosion(spike.x, spike.y, "#ff6850", 30, 1.15);
+            game.particles.push(makeParticle(spike.x, spike.y - 30, "#ffb3a3", 1, 1.4, t(lang, "spike.name")));
+          }
+          break;
+        }
+      }
     };
     const pointerUp = () => { input.firing = false; };
     const contextMenu = (event: MouseEvent) => event.preventDefault();
@@ -1144,6 +1363,18 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
         event.preventDefault();
         event.stopPropagation();
         setPaused((current) => !current);
+        return;
+      }
+      // Potion belt hotkeys: 1…n drinks the matching inventory slot.
+      const digit = /^Digit([1-9])$/.exec(event.code);
+      if (digit) {
+        const index = Number(digit[1]) - 1;
+        const belt = potionsRef.current ?? [];
+        if (index < (potionSlotsRef.current || 0) && belt[index] && !pausedRef.current && !game.finished && !drinkLockRef.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          drinkPotion(index);
+        }
       }
     };
     const keyUp = (event: KeyboardEvent) => {
@@ -1169,6 +1400,10 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
       // A won node never loses an ability from a chest: any shard still on the floor is secured.
       if (won) {
         for (const drop of game.loot) {
+          if (drop.kind === "potion" && drop.potionId) {
+            potionPickupRef.current?.(drop.potionId);
+            skillNoticeRef.current?.({ id: drop.potionId, name: t(lang, `potion.${drop.potionId}`), detail: t(lang, `potion.${drop.potionId}Desc`) });
+          }
           if (drop.kind === "skill" && drop.skillId) {
             const skill = SKILL_MAP[drop.skillId];
             if (!skill) continue;
@@ -1203,6 +1438,11 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           } else if (drop.kind === "money") {
             game.collectedMoney += drop.amount;
             game.particles.push(makeParticle(game.playerX, game.playerY - 18, "#ffd16a", 1, 0.8, `+$${drop.amount}`));
+          } else if (drop.kind === "potion" && drop.potionId) {
+            const potionName = t(lang, `potion.${drop.potionId}`);
+            potionPickupRef.current?.(drop.potionId);
+            game.particles.push(makeParticle(game.playerX, game.playerY - 24, POTIONS[drop.potionId].color, 1, 1.8, `${t(lang, "inv.potionPicked", { name: potionName })}`));
+            setSkillNotice({ id: drop.potionId, name: potionName, detail: t(lang, `potion.${drop.potionId}Desc`) });
           } else if (drop.skillId) {
             const skill = SKILL_MAP[drop.skillId];
             if (skill) {
@@ -1230,6 +1470,10 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
         game.shake = Math.max(0, game.shake - dt * 13);
         game.hurtIn = Math.max(0, game.hurtIn - dt);
         const liveStats = statsRef.current;
+        const potionEff = effectsRef.current;
+        const damageMult = potionEff.strength > 0 ? 1.5 : 1;
+        const speedMult = potionEff.speed > 0 ? 1.5 : 1;
+        const bonusRegen = potionEff.regen > 0 ? 5 : 0;
         const held = (direction: MoveDir) => input.keys.has(direction) || input.pointerKeys.has(direction);
         const moveX = Number(held("right")) - Number(held("left"));
         const moveY = Number(held("down")) - Number(held("up"));
@@ -1264,8 +1508,8 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           game.driftX = game.dashDirX * 20;
           game.driftY = game.dashDirY * 20;
         } else if (moveLength > 0) {
-          game.playerX = clamp(game.playerX + (moveX / moveLength) * liveStats.moveSpeed * dt, 55, WORLD_WIDTH - 55);
-          game.playerY = clamp(game.playerY + (moveY / moveLength) * liveStats.moveSpeed * dt, 55, WORLD_HEIGHT - 55);
+          game.playerX = clamp(game.playerX + (moveX / moveLength) * liveStats.moveSpeed * speedMult * dt, 55, WORLD_WIDTH - 55);
+          game.playerY = clamp(game.playerY + (moveY / moveLength) * liveStats.moveSpeed * speedMult * dt, 55, WORLD_HEIGHT - 55);
         }
         if (game.dashT <= 0) {
           const driftBlend = Math.min(1, dt * 12);
@@ -1287,7 +1531,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
               vx: Math.cos(shotAngle) * liveStats.bulletSpeed,
               vy: Math.sin(shotAngle) * liveStats.bulletSpeed,
               life: 1.1,
-              damage: liveStats.damage * (crit ? liveStats.critMultiplier : 1),
+              damage: liveStats.damage * damageMult * (crit ? liveStats.critMultiplier : 1),
               hostile: false,
               radius: crit ? 4.4 : 3.5,
               pierce: liveStats.pierce,
@@ -1474,18 +1718,18 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           game.particles.splice(0, game.particles.length - Q.maxParticles);
         }
 
-        // Protected nodes spam hostile windows:
-        // boss — smash windows, 8+ open drains 15 HP/s;
-        // encrypted — plain windows closed via ✕, 5+ open drains 15 HP/s.
+        // Protected nodes spam hostile windows — both kinds are deadly now:
+        // EVERY open window drains 20 HP/s. Close (✕) or smash them at once.
+        let dotActive = false;
         if (target.kind === "encrypted" || target.kind === "boss") {
           const isBoss = target.kind === "boss";
           const maxWindows = isBoss ? 8 : 9;
-          const damageThreshold = isBoss ? 8 : 5;
           nextPopupAt.current -= dt;
           const openCount = popupsRef.current.length;
-          if (openCount >= damageThreshold) {
-            game.hp = Math.max(0, game.hp - 15 * dt);
+          if (openCount > 0) {
+            game.hp = Math.max(0, game.hp - 20 * openCount * dt);
             game.shake = Math.max(game.shake, 1.6);
+            dotActive = true;
           }
           if (!game.finished && nextPopupAt.current <= 0 && openCount < maxWindows) {
             const id = popupSeq.current++;
@@ -1503,6 +1747,62 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           }
         }
 
+        // Endless level 16+ — the red sector: spike anomalies crawl the screen.
+        // Click each one 5–10 times before three gather and start draining.
+        if (furyMode) {
+          game.nextSpikeAt -= dt;
+          if (!game.finished && game.nextSpikeAt <= 0 && game.spikes.length < 4) {
+            const clicks = Math.floor(random(5, 11));
+            const angle = random(0, Math.PI * 2);
+            game.spikes.push({
+              id: game.nextId++,
+              x: clamp(game.playerX + Math.cos(angle) * random(220, 380), 110, WORLD_WIDTH - 110),
+              y: clamp(game.playerY + Math.sin(angle) * random(170, 300), 110, WORLD_HEIGHT - 110),
+              vx: random(-70, 70),
+              vy: random(-70, 70),
+              radius: 34,
+              clicksLeft: clicks,
+              maxClicks: clicks,
+              flash: 0,
+              spin: random(0, Math.PI * 2),
+            });
+            game.particles.push(makeParticle(game.playerX, game.playerY - 92, "#ff6850", 1, 2.2, "АНОМАЛИЯ-ШИП НА ЭКРАНЕ!"));
+            game.nextSpikeAt = random(9, 17);
+          }
+          const minX = Math.max(110, game.playerX - width * 0.44);
+          const maxX = Math.min(WORLD_WIDTH - 110, game.playerX + width * 0.44);
+          const minY = Math.max(110, game.playerY - height * 0.44);
+          const maxY = Math.min(WORLD_HEIGHT - 110, game.playerY + height * 0.44);
+          for (const spike of game.spikes) {
+            spike.flash = Math.max(0, spike.flash - dt);
+            spike.spin += dt * 0.6;
+            spike.vx += random(-46, 46) * dt;
+            spike.vy += random(-46, 46) * dt;
+            const speed = Math.hypot(spike.vx, spike.vy);
+            if (speed > 150) {
+              spike.vx = (spike.vx / speed) * 150;
+              spike.vy = (spike.vy / speed) * 150;
+            }
+            spike.x += spike.vx * dt;
+            spike.y += spike.vy * dt;
+            if (spike.x <= minX || spike.x >= maxX) {
+              spike.x = clamp(spike.x, minX, Math.max(minX, maxX));
+              spike.vx *= -1;
+            }
+            if (spike.y <= minY || spike.y >= maxY) {
+              spike.y = clamp(spike.y, minY, Math.max(minY, maxY));
+              spike.vy *= -1;
+            }
+          }
+          game.spikes = game.spikes.filter((spike) => spike.clicksLeft > 0);
+          if (game.spikes.length >= 3) {
+            // Three anomalies on screen = −45 HP every second.
+            game.hp = Math.max(0, game.hp - 45 * dt);
+            game.shake = Math.max(game.shake, 2.2);
+            dotActive = true;
+          }
+        }
+
         if (game.hp <= 0) {
           finish(false);
         } else if (game.enemies.length === 0 && game.clearedAt === null) {
@@ -1513,8 +1813,11 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           finish(true);
         }
 
-        if (liveStats.regen > 0 && game.hurtIn <= 0 && game.hp < liveStats.maxHealth) {
-          game.hp = Math.min(liveStats.maxHealth, game.hp + liveStats.regen * dt);
+        // Regeneration from upgrades is weakened while windows or anomalies
+        // drain HP — with no incoming damage it works at full strength again.
+        const regenRate = (liveStats.regen + bonusRegen) * (dotActive ? 0.25 : 1);
+        if (regenRate > 0 && game.hurtIn <= 0 && game.hp < liveStats.maxHealth) {
+          game.hp = Math.min(liveStats.maxHealth, game.hp + regenRate * dt);
         }
 
         game.chest.flash = Math.max(0, game.chest.flash - dt);
@@ -1540,6 +1843,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           chestHits: game.chest.hits,
           totalEnemies: game.totalAtStart,
           dashIn: game.dashIn,
+          spikes: game.spikes.length,
         });
         lastHud = now;
       }
@@ -1641,9 +1945,15 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           <b><i>{String(hud.enemies).padStart(2, "0")}</i> / {String(Math.max(hud.totalEnemies, hud.enemies)).padStart(2, "0")}</b>
           {bossTotal > 0 && <em className="boss-indicator">{t(lang, "arena.bossCount", { count: bossTotal })}</em>}
           {(target.kind === "encrypted" || target.kind === "boss") && (
-            <div className={`popup-counter ${openPopupCount >= (target.kind === "boss" ? 8 : 5) ? "is-danger" : ""}`}>
+            <div className={`popup-counter ${openPopupCount > 0 ? "is-danger" : ""}`}>
               <span className="popup-counter-label">{t(lang, "combat.popups")} {openPopupCount}/{target.kind === "boss" ? 8 : 9}</span>
               <span className="popup-counter-pips">{Array.from({ length: target.kind === "boss" ? 8 : 9 }, (_, i) => <i key={i} className={i < openPopupCount ? "is-filled" : ""} />)}</span>
+            </div>
+          )}
+          {endlessMode && target.level > 15 && (
+            <div className={`spike-counter ${hud.spikes >= 3 ? "is-danger" : ""}`}>
+              <span>{t(lang, "arena.spikes")} · {hud.spikes}</span>
+              {hud.spikes >= 3 && <em>{t(lang, "arena.spikeDrain")}</em>}
             </div>
           )}
         </div>
@@ -1782,6 +2092,55 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
             </button>
           </section>
         </div>
+      )}
+
+      {potionSlots > 0 && typeof document !== "undefined" && createPortal(
+        <aside className="potion-rack" aria-label={t(lang, "inv.title")}>
+          <div className="potion-rack-title">
+            <span>{t(lang, "inv.title")}</span>
+            <b>{t(lang, "inv.slots", { used: potions?.length ?? 0, total: potionSlots })}</b>
+          </div>
+          <div className="potion-rack-slots">
+            {Array.from({ length: potionSlots }, (_, index) => {
+              const id = potions?.[index];
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  className={`potion-slot ${id ? `is-filled potion-${id}` : "is-empty"}`}
+                  disabled={!id}
+                  title={id ? `${t(lang, `potion.${id}`)} — ${t(lang, `potion.${id}Desc`)}` : t(lang, "inv.empty")}
+                  onClick={() => id && drinkPotion(index)}
+                >
+                  <span className="potion-slot-key">{index + 1}</span>
+                  {id
+                    ? <span className="potion-flask" style={{ "--potion-color": POTIONS[id].color } as CSSProperties} />
+                    : <span className="potion-slot-empty">{t(lang, "inv.empty")}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <div className="potion-rack-hint">{t(lang, "inv.hint", { max: potionSlots })}</div>
+          <div className="potion-rack-effects">
+            {(["strength", "speed", "regen"] as PotionId[]).map((id) => {
+              const left = potionEffects?.[id] ?? 0;
+              if (left <= 0) return null;
+              return (
+                <div key={id} className="potion-effect-timer">
+                  <span className="potion-effect-icon" style={{ background: POTIONS[id].color }} />
+                  <b>{formatMmSs(left)}</b>
+                </div>
+              );
+            })}
+          </div>
+          {drinkFx && (
+            <div key={drinkFx.key} className="potion-drink-anim">
+              <span className="potion-flask is-drinking" style={{ "--potion-color": POTIONS[drinkFx.id].color } as CSSProperties} />
+              <b>{t(lang, `potion.${drinkFx.id}`)}</b>
+            </div>
+          )}
+        </aside>,
+        document.body,
       )}
     </div>
   );
