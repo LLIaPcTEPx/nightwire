@@ -1,0 +1,92 @@
+/* ── Endless mode shell ───────────────────────────────────────────────── */
+.endless-screen { position: fixed; inset: 0; z-index: 80; overflow: hidden; background: #070b0e; }
+.endless-hud {
+  position: fixed;
+  z-index: 95;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(430px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 204, 122, .28);
+  color: #e7d9b8;
+  background: rgba(10, 14, 13, .86);
+  font-family: var(--mono);
+  pointer-events: none;
+}
+.endless-hud-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.endless-badge { padding: 3px 6px; border: 1px solid rgba(255, 204, 122, .45); color: #ffdf9e; font: 800 8px var(--mono); letter-spacing: .14em; }
+.endless-exit { pointer-events: auto; min-height: 26px; padding: 0 9px; border: 1px solid rgba(255, 130, 130, .35); color: #e7a8a8; background: rgba(58, 22, 22, .35); font: 700 7px var(--mono); letter-spacing: .1em; cursor: pointer; }
+.endless-exit:hover { border-color: #ff9a9a; color: #ffd2d2; }
+.endless-hud-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 9px; letter-spacing: .06em; }
+.endless-hud-row b { color: #f2e7c9; font-size: 11px; }
+.endless-hud-row.income b { color: #a9f0c0; }
+.endless-hud-row span { color: #8d9384; font-size: 8px; }
+.endless-hud-note { color: #77816f; font-size: 7px; line-height: 1.45; letter-spacing: .04em; }
+.endless-hud-note.warn { color: #e0aa6a; }
+.endless-hud-note.boss { color: #ff8f96; }
+
+.endless-over { position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; padding: 18px; background: rgba(3, 5, 7, .78); }
+.endless-over-card { width: min(100%, 430px); padding: 26px; border: 1px solid rgba(255, 130, 130, .35); background: linear-gradient(150deg, rgba(28, 14, 17, .98), rgba(9, 13, 15, .99)); box-shadow: 0 30px 90px rgba(0, 0, 0, .6); text-align: center; }
+.endless-over-kicker { display: inline-flex; align-items: center; gap: 8px; color: #c98f8f; font: 8px var(--mono); letter-spacing: .14em; }
+.endless-over-card h2 { margin: 12px 0 8px; color: #f3e7e7; font-size: 28px; letter-spacing: -.05em; }
+.endless-over-card p { margin: 0; color: #a59494; font-size: 11px; line-height: 1.6; }
+.endless-over-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 18px 0; }
+.endless-over-stats span { display: grid; place-items: center; min-height: 42px; border: 1px solid rgba(255, 255, 255, .08); color: #d8c9c9; font: 10px var(--mono); }
+.endless-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; margin-top: 8px; padding: 0 12px; border: 1px solid rgba(150, 180, 165, .25); color: #cfe0d6; background: rgba(12, 20, 18, .6); font: 8px var(--mono); letter-spacing: .12em; cursor: pointer; }
+.endless-btn.primary { border-color: rgba(255, 204, 122, .55); color: #ffe9c2; background: linear-gradient(110deg, rgba(120, 82, 30, .5), rgba(70, 48, 20, .35)); }
+.endless-btn:hover { transform: translateY(-1px); }
+
+/* ── Dox terminal gate ────────────────────────────────────────────────── */
+.dox-screen { position: fixed; inset: 0; z-index: 92; display: grid; place-items: center; padding: 16px; overflow: auto; background: radial-gradient(ellipse at 50% 0%, rgba(64, 32, 20, .25), transparent 46%), #070b0e; }
+.dox-grid-bg { position: absolute; inset: 0; pointer-events: none; opacity: .22; background-image: linear-gradient(rgba(255, 150, 110, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 150, 110, .05) 1px, transparent 1px); background-size: 44px 44px; mask-image: radial-gradient(ellipse at center, black, transparent 82%); }
+.dox-window { position: relative; width: min(100%, 1060px); max-height: calc(100vh - 32px); overflow: auto; border: 1px solid rgba(255, 150, 110, .3); background: linear-gradient(145deg, rgba(18, 13, 12, .99), rgba(8, 12, 14, .99) 72%); box-shadow: 0 34px 120px rgba(0, 0, 0, .68); animation: modal-enter .3s cubic-bezier(.2, .8, .2, 1) both; }
+.dox-window::before { position: absolute; top: 0; left: 0; width: 58px; height: 2px; content: ""; background: #ff9a6b; box-shadow: 0 0 12px rgba(255, 154, 107, .55); }
+.dox-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 16px; border-bottom: 1px solid rgba(255, 150, 110, .16); }
+.dox-head h2 { margin: 9px 0 5px; color: #f4e8df; font-size: 27px; font-weight: 520; letter-spacing: -.045em; }
+.dox-head p { margin: 0; color: #a08a7d; font: 9px var(--mono); letter-spacing: .08em; }
+.dox-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, .55fr); gap: 0; border-top: 1px solid rgba(255, 150, 110, .14); }
+.dox-terminal { min-height: 360px; padding: 18px 20px; overflow-y: auto; border-right: 1px solid rgba(255, 150, 110, .14); background: rgba(3, 7, 8, .55); font: 11px/1.8 ui-monospace, SFMono-Regular, monospace; }
+.dox-line { color: #d8c6b8; word-break: break-all; }
+.dox-line code { padding: 1px 5px; border: 1px solid rgba(255, 190, 140, .28); color: #ffd9ae; background: rgba(70, 42, 24, .25); font: inherit; }
+.dox-line.ok { color: #9fe8b4; }
+.dox-line.dim { color: #78705f; }
+.dox-line.log { color: #ffd27a; animation: log-in .25s ease both; }
+.dox-line.error { margin-top: 8px; color: #ff9a9e; animation: nudge .25s ease; }
+.dox-prompt { color: #ff9a6b; font-weight: 700; }
+.dox-input-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 10px; border: 1px solid rgba(255, 170, 120, .3); background: rgba(4, 9, 10, .8); }
+.dox-input-row input { flex: 1; min-width: 0; border: 0; outline: 0; color: #ffe7d2; background: transparent; font: 12px var(--mono); letter-spacing: .03em; }
+.dox-input-row button { min-height: 30px; padding: 0 12px; border: 1px solid rgba(255, 170, 120, .45); color: #ffdfc2; background: rgba(94, 52, 28, .35); font: 8px var(--mono); letter-spacing: .12em; cursor: pointer; }
+.dox-hint-cmd { display: block; margin-top: 8px; padding: 6px 8px; border: 1px dashed rgba(255, 190, 140, .3); color: #c49a72; background: transparent; font: 10px var(--mono); text-align: left; cursor: pointer; }
+.dox-hint-cmd:hover { color: #ffe2b8; border-color: rgba(255, 210, 150, .6); }
+.dox-calc { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+.dox-calc-title { color: #c99f84; font: 800 8px var(--mono); letter-spacing: .16em; }
+.dox-calc-display { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 54px; padding: 10px 12px; border: 1px solid rgba(255, 190, 140, .25); background: rgba(2, 6, 7, .8); }
+.dox-calc-display small { color: #6f675b; font: 7px var(--mono); letter-spacing: .1em; }
+.dox-calc-display b { color: #ffe3bd; font: 700 22px var(--mono); font-variant-numeric: tabular-nums; }
+.dox-calc-logs { display: grid; gap: 5px; }
+.dox-calc-logs button { min-height: 30px; padding: 0 9px; border: 1px solid rgba(255, 190, 140, .22); color: #c9ab90; background: rgba(12, 12, 12, .4); font: 9px var(--mono); text-align: left; cursor: pointer; }
+.dox-calc-logs button.is-active { border-color: #ffb27e; color: #ffe3c4; background: rgba(96, 54, 28, .4); }
+.dox-calc-actions { display: grid; grid-template-columns: 1.4fr .5fr .5fr; gap: 6px; }
+.dox-calc-actions button { min-height: 38px; border: 1px solid rgba(255, 204, 140, .42); color: #ffe0b8; background: linear-gradient(120deg, rgba(122, 70, 32, .45), rgba(70, 42, 22, .3)); font: 800 9px var(--mono); letter-spacing: .04em; cursor: pointer; transition: transform .15s, border-color .2s; }
+.dox-calc-actions button:hover { transform: translateY(-1px); border-color: #ffd9a6; }
+.dox-calc p { margin: 0; color: #7c7264; font: 8px/1.6 var(--mono); }
+@keyframes log-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+
+@media (max-width: 860px) {
+  .dox-layout { grid-template-columns: 1fr; }
+  .dox-terminal { min-height: 300px; border-right: 0; border-bottom: 1px solid rgba(255, 150, 110, .14); }
+  .endless-hud { top: 8px; }
+}
+@media (max-width: 620px) {
+  .dox-screen { padding: 8px; }
+  .dox-window { max-height: none; }
+  .dox-head { padding: 16px 14px 12px; }
+  .dox-head h2 { font-size: 22px; }
+  .dox-terminal { padding: 14px 12px; }
+  .endless-hud-row b { font-size: 9px; }
+  .endless-hud-note { display: none; }
+}

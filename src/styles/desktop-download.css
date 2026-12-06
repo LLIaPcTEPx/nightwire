@@ -1,0 +1,67 @@
+/* ── Downloadable Windows build ───────────────────────────────────────── */
+.exe-top-button { border-color: rgba(255, 193, 124, .32); color: #e7c896; background: rgba(76, 52, 22, .16); }
+.exe-top-button:hover { border-color: rgba(255, 210, 140, .75); color: #ffe9c2; background: rgba(109, 73, 28, .26); }
+
+.desktop-download {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  margin-top: 22px;
+  padding: 18px 20px;
+  border: 1px solid rgba(255, 204, 102, .2);
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(255, 204, 102, .08), transparent 46%),
+    linear-gradient(110deg, rgba(18, 18, 14, .82), rgba(8, 13, 15, .82));
+}
+.desktop-platform { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.desktop-platform-glyph { display: grid; flex: 0 0 auto; place-items: center; width: 42px; height: 42px; border: 1px solid rgba(255, 204, 102, .28); color: #ffdfa2; background: rgba(255, 204, 102, .06); }
+.desktop-platform-glyph svg { width: 20px; height: 20px; fill: currentColor; }
+.desktop-platform h3 { margin: 1px 0 5px; color: #eee6d3; font-size: 15px; font-weight: 550; letter-spacing: -.015em; }
+.desktop-platform p { max-width: 420px; margin: 0; color: #8d968c; font-size: 10px; line-height: 1.55; }
+.desktop-meta { display: flex; flex-wrap: wrap; gap: 5px 6px; margin-top: 9px; }
+.desktop-meta span { padding: 3px 5px; border: 1px solid rgba(196, 176, 110, .18); color: #9a9480; font: 7px var(--mono); letter-spacing: .08em; }
+.desktop-meta span:first-child { border-color: rgba(255, 204, 102, .42); color: #ffe0a3; }
+.desktop-download-action { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+.exe-download-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid rgba(255, 211, 132, .55);
+  color: #fff1cf;
+  background: linear-gradient(120deg, rgba(138, 97, 37, .55), rgba(88, 61, 24, .34));
+  font: 9px var(--mono);
+  letter-spacing: .11em;
+  text-decoration: none;
+  transition: transform .18s, border-color .2s, background .2s, box-shadow .2s;
+}
+.exe-download-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.exe-download-button small { color: #d9b878; font-size: 7px; letter-spacing: .04em; }
+.exe-download-button:hover { transform: translateY(-2px); border-color: #ffe6ab; background: linear-gradient(120deg, rgba(161, 116, 44, .65), rgba(103, 73, 28, .45)); box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
+.desktop-hash { color: #6c786f; font: 7px var(--mono); letter-spacing: .04em; }
+.desktop-hash code { color: #9eaa9d; font: inherit; }
+.html-download { display: inline-flex; align-items: center; gap: 5px; color: #8fa294; text-decoration: none; border-bottom: 1px dotted rgba(143, 162, 148, .45); transition: color .2s, border-color .2s; }
+.html-download span { color: #6f8b78; }
+.html-download:hover { color: #d8f0dd; border-color: #d8f0dd; }
+.desktop-note { max-width: 300px; color: #786f5e; font: 7px/1.45 var(--mono); letter-spacing: .02em; }
+.welcome-download { display: inline-flex; align-items: center; gap: 9px; margin-top: 13px; padding: 7px 9px; border: 1px solid rgba(255, 204, 102, .26); color: #d9c39a; font: 7px var(--mono); letter-spacing: .08em; text-decoration: none; transition: border-color .2s, color .2s, background .2s; }
+.welcome-download b { color: #b28f52; font-weight: 500; }
+.welcome-download:hover { border-color: rgba(255, 225, 166, .65); color: #ffedc8; background: rgba(100, 72, 30, .18); }
+
+@media (max-width: 900px) {
+  .desktop-download { align-items: flex-start; flex-direction: column; gap: 15px; }
+  .desktop-download-action { align-items: flex-start; text-align: left; }
+  .exe-top-button { display: none; }
+}
+@media (max-width: 620px) {
+  .desktop-download { margin-top: 16px; padding: 14px; }
+  .desktop-platform-glyph { width: 34px; height: 34px; }
+  .desktop-platform-glyph svg { width: 17px; height: 17px; }
+  .desktop-platform h3 { font-size: 13px; }
+  .desktop-platform p { font-size: 9px; }
+  .exe-download-button { width: 100%; justify-content: center; min-height: 40px; font-size: 8px; }
+  .desktop-note { max-width: none; }
+  .welcome-download { margin-top: 11px; font-size: 6px; }
+}

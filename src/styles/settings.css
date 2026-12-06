@@ -1,0 +1,228 @@
+/* ── Settings window ──────────────────────────────────────────────────── */
+.settings-backdrop { z-index: 57; }
+.settings-window { position: relative; width: min(100%, 620px); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid rgba(137, 210, 180, .24); background: linear-gradient(150deg, rgba(15, 23, 24, .99), rgba(8, 12, 16, .99) 70%); box-shadow: 0 35px 130px rgba(0, 0, 0, .68); animation: modal-enter .32s cubic-bezier(.2, .8, .2, 1) both; }
+.settings-window::before { position: absolute; top: 0; left: 0; width: 58px; height: 2px; content: ""; background: var(--mint); box-shadow: 0 0 12px rgba(137, 237, 202, .55); }
+.settings-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px 26px 18px; border-bottom: 1px solid var(--line); }
+.settings-head h2 { margin: 10px 0 0; color: #e5efea; font-size: 28px; font-weight: 520; letter-spacing: -.045em; }
+.settings-body { display: flex; flex-direction: column; gap: 22px; padding: 22px 26px 20px; }
+.settings-group { display: flex; flex-direction: column; gap: 11px; }
+.settings-group-label { display: flex; align-items: center; gap: 10px; color: #9db3a7; font: 8px var(--mono); letter-spacing: .18em; }
+.settings-index { color: #4f6459; font: 8px var(--mono); }
+.settings-segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.settings-segmented button { min-height: 42px; padding: 0 12px; border: 1px solid rgba(137, 183, 163, .2); color: #8ca396; background: rgba(10, 18, 18, .5); font: 800 9px var(--mono); letter-spacing: .16em; cursor: pointer; transition: color .18s, border-color .18s, background .18s, transform .18s; }
+.settings-segmented button:hover { transform: translateY(-1px); border-color: rgba(137, 237, 202, .4); color: #c9eadb; }
+.settings-segmented button.is-active { border-color: var(--mint); color: #eafff5; background: linear-gradient(120deg, rgba(52, 118, 88, .45), rgba(22, 60, 45, .3)); box-shadow: 0 0 20px rgba(120, 235, 190, .12); }
+.settings-meter { height: 3px; overflow: hidden; background: rgba(122, 170, 148, .16); }
+.settings-meter i { display: block; height: 100%; background: linear-gradient(90deg, #4c9c78, #a6f7d2); box-shadow: 0 0 10px rgba(140, 255, 210, .4); transition: width .3s cubic-bezier(.2, .8, .2, 1); }
+.settings-desc { margin: 0; color: #86958c; font-size: 11px; line-height: 1.6; }
+.settings-specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 2px 0 0; border: 1px solid rgba(137, 183, 163, .14); }
+.settings-specs > div { display: flex; flex-direction: column; gap: 6px; justify-content: center; min-height: 52px; padding: 8px 11px; }
+.settings-specs > div + div { border-left: 1px solid rgba(137, 183, 163, .1); }
+.settings-specs dt { color: #64776d; font: 7px var(--mono); letter-spacing: .12em; }
+.settings-specs dd { margin: 0; color: #d2e5db; font: 13px var(--mono); }
+
+/* ON/OFF switch */
+.settings-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border: 1px solid rgba(137, 183, 163, .16); background: rgba(10, 18, 18, .45); }
+.settings-toggle-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.settings-toggle-copy b { color: #dceee4; font: 600 10px var(--mono); letter-spacing: .14em; }
+.settings-toggle-copy small { color: #7d8e85; font-size: 10px; line-height: 1.5; }
+.settings-switch { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; width: 84px; height: 32px; padding: 0 10px; border: 1px solid rgba(137, 183, 163, .3); border-radius: 999px; color: #8a9d93; background: rgba(6, 12, 13, .7); cursor: pointer; transition: border-color .2s, background .2s; }
+.settings-switch em { margin-left: auto; font: 700 8px var(--mono); font-style: normal; letter-spacing: .14em; transition: margin .2s; }
+.settings-switch-knob { position: absolute; top: 50%; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #5d7268; transform: translateY(-50%); transition: left .22s cubic-bezier(.2, .8, .2, 1), background .2s; }
+.settings-switch.is-on { border-color: var(--mint); color: #eafff5; background: linear-gradient(110deg, rgba(52, 118, 88, .55), rgba(22, 60, 45, .4)); }
+.settings-switch.is-on em { margin-left: 0; }
+.settings-switch.is-on .settings-switch-knob { left: calc(100% - 28px); background: #b6ffdf; box-shadow: 0 0 10px rgba(150, 255, 210, .5); }
+
+.settings-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 10px 26px; border-top: 1px solid var(--line); color: #6c7d73; font: 7px var(--mono); letter-spacing: .12em; }
+.settings-foot > span { display: flex; align-items: center; gap: 8px; }
+.settings-done { display: inline-flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 16px; border: 1px solid rgba(137, 237, 202, .45); color: #dcfff1; background: linear-gradient(110deg, rgba(52, 118, 88, .38), rgba(22, 60, 45, .25)); font: 8px var(--mono); letter-spacing: .12em; cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
+.settings-done:hover { transform: translateY(-1px); border-color: var(--mint); background: rgba(64, 143, 101, .4); }
+
+/* ── FPS counter (bottom-right, above everything) ─────────────────────── */
+.fps-counter {
+  position: fixed;
+  z-index: 200;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 64px;
+  justify-content: flex-end;
+  padding: 4px 9px;
+  border: 1px solid rgba(137, 237, 202, .35);
+  color: #a6f7d2;
+  background: rgba(4, 9, 10, .82);
+  font-family: var(--mono);
+  pointer-events: none;
+  user-select: none;
+  contain: layout paint;
+}
+.fps-counter b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fps-counter span { color: #6d887b; font-size: 8px; letter-spacing: .14em; }
+.fps-counter.fps-ok { border-color: rgba(255, 210, 120, .45); color: #ffd98a; }
+.fps-counter.fps-bad { border-color: rgba(255, 110, 120, .5); color: #ff9196; }
+
+/* ── Always-on cheap wins ─────────────────────────────────────────────── */
+/* Off-screen rows in long lists skip layout & paint entirely. */
+.archive-row, .target-row, .journal-entry, .module-card { content-visibility: auto; contain-intrinsic-size: auto 52px; }
+.ice-popup, .hunt-item, .ab-node, .map-node { contain: layout style; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   MEDIUM — drop the expensive compositing effects, keep the feel.
+   ════════════════════════════════════════════════════════════════════════ */
+[data-graphics="medium"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+[data-graphics="medium"] .arena-grain { opacity: .06; }
+[data-graphics="medium"] .map-ring-large,
+[data-graphics="medium"] .map-ring-dashed,
+[data-graphics="medium"] .map-home-outer,
+[data-graphics="medium"] .welcome-orbit,
+[data-graphics="medium"] .signal-dot::after,
+[data-graphics="medium"] .tiny-wave i,
+[data-graphics="medium"] .ability-graph .link-active,
+[data-graphics="medium"] .map-edge { animation: none !important; }
+[data-graphics="medium"] .ability-graph .link-active,
+[data-graphics="medium"] .map-node-center,
+[data-graphics="medium"] .hunt-item { filter: none !important; }
+[data-graphics="medium"] .welcome-screen::before { box-shadow: none; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   LOW — maximum FPS for weak devices. No blur, masks, filters, shadows,
+   textures, animations or transitions anywhere: menus, map, skill tree,
+   puzzles and the combat HUD all become flat and cheap to paint.
+   ════════════════════════════════════════════════════════════════════════ */
+[data-graphics="low"] *,
+[data-graphics="low"] *::before,
+[data-graphics="low"] *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  will-change: auto !important;
+}
+
+/* Textures & decorative layers */
+[data-graphics="low"] .ambient-grid,
+[data-graphics="low"] .arena-grain,
+[data-graphics="low"] .hunt-table-grain,
+[data-graphics="low"] .welcome-grid,
+[data-graphics="low"] .welcome-orbit,
+[data-graphics="low"] .welcome-side-code,
+[data-graphics="low"] .welcome-screen::before,
+[data-graphics="low"] .welcome-screen::after,
+[data-graphics="low"] .network-map::before,
+[data-graphics="low"] .network-map::after,
+[data-graphics="low"] .map-sweep,
+[data-graphics="low"] .map-grid-fill,
+[data-graphics="low"] .map-ring,
+[data-graphics="low"] .map-crosshair,
+[data-graphics="low"] .result-scanline,
+[data-graphics="low"] .menu-play-button::before,
+[data-graphics="low"] .ability-window::before,
+[data-graphics="low"] .skill-board-center { display: none !important; }
+
+/* Flatten heavy gradient backgrounds into solid fills */
+[data-graphics="low"] .app-shell,
+[data-graphics="low"] .welcome-screen { background: #080b10 !important; }
+[data-graphics="low"] .ability-window,
+[data-graphics="low"] .settings-window,
+[data-graphics="low"] .cipher-window,
+[data-graphics="low"] .hunt-window,
+[data-graphics="low"] .journal-window,
+[data-graphics="low"] .hacked-details-window,
+[data-graphics="low"] .combat-result,
+[data-graphics="low"] .arena-pause { background: #0c1215 !important; }
+[data-graphics="low"] .network-map,
+[data-graphics="low"] .skill-board-wrap,
+[data-graphics="low"] .network-workspace { background: #0a1013 !important; }
+[data-graphics="low"] .hunt-table { background: #2a1e14 !important; }
+[data-graphics="low"] .modal-backdrop,
+[data-graphics="low"] .ability-backdrop,
+[data-graphics="low"] .arena-pause-backdrop,
+[data-graphics="low"] .combat-result-backdrop { background: rgba(3, 5, 8, .92) !important; }
+[data-graphics="low"] .topbar { background: #080b10 !important; }
+
+/* Skill tree & map: static nodes (no floating), no glow on selection */
+[data-graphics="low"] .ab-node,
+[data-graphics="low"] .map-node-float { translate: none !important; }
+[data-graphics="low"] .ability-graph .link-active { stroke-dasharray: none; }
+[data-graphics="low"] .map-edge { stroke-dasharray: none; opacity: .35; }
+
+/* Combat: popups and HUD stay readable but flat */
+[data-graphics="low"] .ice-popup { background: #24121a !important; }
+[data-graphics="low"] .ice-popup-bar { background: #7a1e2c !important; }
+
+/* Blur is gone — every overlay becomes a flat, near-black frame instead. */
+[data-graphics="low"] .modal-backdrop,
+[data-graphics="low"] .ability-backdrop,
+[data-graphics="low"] .account-backdrop,
+[data-graphics="low"] .settings-backdrop,
+[data-graphics="low"] .arena-pause-backdrop,
+[data-graphics="low"] .combat-result-backdrop {
+  background: #040708 !important;
+}
+[data-graphics="low"] .cipher-window,
+[data-graphics="low"] .hunt-window,
+[data-graphics="low"] .skill-window,
+[data-graphics="low"] .ability-window,
+[data-graphics="low"] .journal-window,
+[data-graphics="low"] .hacked-details-window,
+[data-graphics="low"] .settings-window,
+[data-graphics="low"] .account-window,
+[data-graphics="low"] .combat-result,
+[data-graphics="low"] .arena-pause {
+  background: #090d0f !important;
+  border: 2px solid #223029 !important;
+  outline: 1px solid #05090a;
+  box-shadow: none !important;
+}
+[data-graphics="low"] .cipher-window::before,
+[data-graphics="low"] .skill-window::before,
+[data-graphics="low"] .journal-window::before,
+[data-graphics="low"] .settings-window::before,
+[data-graphics="low"] .account-window::before,
+[data-graphics="low"] .hacked-details-window::before { background: #2c4a3c; box-shadow: none; }
+[data-graphics="low"] .cipher-code,
+[data-graphics="low"] .cipher-key-grid,
+[data-graphics="low"] .skill-board-wrap,
+[data-graphics="low"] .module-card,
+[data-graphics="low"] .account-form input,
+[data-graphics="low"] .settings-toggle-row,
+[data-graphics="low"] .settings-specs,
+[data-graphics="low"] .menu-account-btn,
+[data-graphics="low"] .topbar {
+  background: #0b1013 !important;
+  border-color: #22302a !important;
+  box-shadow: none !important;
+}
+/* Drop SVG image filters / blend modes: pure raster fills only. */
+[data-graphics="low"] svg * { filter: none !important; mix-blend-mode: normal !important; }
+[data-graphics="low"] .network-map svg,
+[data-graphics="low"] .ability-graph { shape-rendering: optimizeSpeed; }
+[data-graphics="low"] .map-node-name,
+[data-graphics="low"] .map-node-tag,
+[data-graphics="low"] .map-node-id { text-rendering: optimizeSpeed; }
+[data-graphics="low"] .app-shell,
+[data-graphics="low"] body,
+[data-graphics="low"] html { background: #070a0c !important; }
+
+@media (max-width: 620px) {
+  .settings-backdrop { align-items: start; padding: 10px; overflow: auto; }
+  .settings-window { max-height: none; margin: auto 0; }
+  .settings-head { padding: 18px 15px 14px; }
+  .settings-head h2 { font-size: 23px; }
+  .settings-body { padding: 18px 15px 16px; gap: 18px; }
+  .settings-segmented button { min-height: 38px; padding: 0 8px; font-size: 8px; letter-spacing: .1em; }
+  .settings-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-specs > div:nth-child(3) { border-left: 0; border-top: 1px solid rgba(137, 183, 163, .1); }
+  .settings-specs > div:nth-child(4) { border-top: 1px solid rgba(137, 183, 163, .1); }
+  .settings-toggle-row { padding: 10px 11px; }
+  .settings-foot { padding: 10px 15px; }
+  .fps-counter { right: 6px; bottom: 6px; min-width: 56px; padding: 3px 7px; }
+  .fps-counter b { font-size: 12px; }
+}

@@ -1,0 +1,520 @@
+/* ── Candidate Screening Puzzle (HR Anomaly Detection) ────────────────── */
+.interview-backdrop {
+  z-index: 58;
+}
+
+.interview-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1160px);
+  height: min(92vh, 760px);
+  overflow: hidden;
+  border: 1px solid rgba(137, 210, 180, .26);
+  background: linear-gradient(140deg, rgba(14, 22, 24, .99), rgba(8, 12, 16, .99) 70%);
+  box-shadow: 0 35px 130px rgba(0, 0, 0, .72);
+  animation: modal-enter .32s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.interview-window::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 58px;
+  height: 2px;
+  content: "";
+  background: var(--mint);
+  box-shadow: 0 0 12px rgba(137, 237, 202, .55);
+}
+
+.interview-flash-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: #ffffff;
+  animation: camera-flash .22s ease-out forwards;
+}
+
+@keyframes camera-flash {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+.interview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 52px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(5, 10, 12, .5);
+}
+
+.interview-layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+
+/* Chamber & Viewport */
+.interview-chamber {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 30%, rgba(20, 38, 42, .25), transparent 75%);
+}
+
+.interview-viewport-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.interview-counters {
+  display: flex;
+  gap: 12px;
+}
+
+.interview-counter {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  font: 8px var(--mono);
+  letter-spacing: .08em;
+}
+
+.quota-counter {
+  border-color: rgba(137, 237, 202, .3);
+  color: #c4f1de;
+}
+
+.quota-counter b {
+  color: var(--mint);
+}
+
+.strikes-counter {
+  border-color: rgba(255, 104, 117, .3);
+  color: #f7bec2;
+}
+
+.strikes-counter b {
+  color: var(--red);
+}
+
+/* Scene Grid: Candidate vs Desk Camera / Photo */
+.interview-scene-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.candidate-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgba(137, 190, 170, .18);
+  background: rgba(8, 14, 16, .65);
+}
+
+.candidate-frame {
+  position: relative;
+  width: 170px;
+  height: 204px;
+  overflow: hidden;
+  border: 2px solid rgba(137, 190, 170, .28);
+  border-radius: 4px;
+  background: #11181d;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, .6);
+  transition: transform .12s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Head twitch animation when Anomaly 2 occurs */
+.candidate-frame.is-head-twitched .candidate-head-group {
+  transform-origin: 100px 110px;
+  transform: rotate(34deg) translate(12px, -8px) skewX(18deg);
+  filter: drop-shadow(0 0 8px rgba(255, 60, 60, .8));
+  transition: transform .06s ease;
+}
+
+.candidate-portrait-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.candidate-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid rgba(137, 237, 202, .24);
+  background: rgba(14, 28, 25, .45);
+  font: 10px var(--mono);
+}
+
+.candidate-seq {
+  color: #6a8c7e;
+  font-size: 8px;
+}
+
+.candidate-badge strong {
+  color: #e5f6ee;
+}
+
+.candidate-badge span {
+  color: #92b8a7;
+}
+
+.candidate-speech-bubble {
+  width: 100%;
+  padding: 10px 12px;
+  border-left: 2px solid var(--mint);
+  background: rgba(12, 22, 20, .55);
+}
+
+.candidate-speech-bubble small {
+  display: block;
+  margin-bottom: 4px;
+  color: #6d8e80;
+  font: 7px var(--mono);
+  letter-spacing: .12em;
+}
+
+.candidate-speech-bubble p {
+  margin: 0;
+  color: #d7ecdf;
+  font: 12px/1.55 var(--mono);
+  letter-spacing: .02em;
+}
+
+/* Desk Tools Area */
+.desk-tools-area {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.desk-camera-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 204, 122, .28);
+  background: rgba(22, 18, 12, .5);
+}
+
+.desk-camera-glyph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 32px;
+  border: 2px solid #ffcc7a;
+  border-radius: 4px;
+  background: #2a2014;
+  cursor: pointer;
+  transition: transform .15s, border-color .15s;
+}
+
+.desk-camera-glyph:hover {
+  transform: scale(1.05);
+  border-color: #ffe1a6;
+}
+
+.camera-lens {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffcc7a;
+  border-radius: 50%;
+  background: #14100b;
+}
+
+.camera-shutter-dot {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  width: 5px;
+  height: 3px;
+  background: #ff5555;
+  border-radius: 1px;
+}
+
+.camera-trigger-button {
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 204, 122, .45);
+  color: #ffe6ba;
+  background: linear-gradient(120deg, rgba(82, 60, 24, .45), rgba(46, 32, 14, .3));
+  font: 9px var(--mono);
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, transform .15s;
+}
+
+.camera-trigger-button:hover {
+  transform: translateY(-1px);
+  border-color: #ffdda2;
+  background: rgba(105, 78, 32, .55);
+}
+
+/* Polaroid Card */
+.polaroid-card {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 12px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 3px;
+  background: #222222;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+
+.polaroid-header {
+  margin-bottom: 6px;
+  padding: 0 4px;
+  color: #8c8c8c;
+  font: 8px var(--mono);
+  letter-spacing: .1em;
+}
+
+.polaroid-photo-viewport {
+  position: relative;
+  width: 100%;
+  height: 160px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #0f1418;
+}
+
+.polaroid-photo-viewport svg {
+  width: 100%;
+  height: 100%;
+}
+
+.polaroid-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 12px;
+  text-align: center;
+  color: #556168;
+}
+
+.polaroid-empty-state span {
+  font-size: 26px;
+  opacity: 0.45;
+}
+
+.polaroid-empty-state p {
+  margin: 0;
+  font: 8px/1.5 var(--mono);
+}
+
+/* Feedback alert */
+.interview-feedback-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 8px 12px;
+  font: 9px/1.45 var(--mono);
+  animation: nudge .24s ease;
+}
+
+.interview-feedback-alert.is-good {
+  border: 1px solid rgba(134, 242, 185, .35);
+  color: #bbf7d6;
+  background: rgba(28, 82, 54, .3);
+}
+
+.interview-feedback-alert.is-error {
+  border: 1px solid rgba(255, 104, 117, .4);
+  color: #ffb1b5;
+  background: rgba(85, 22, 28, .35);
+}
+
+.feedback-glyph {
+  font-weight: bold;
+  font-size: 13px;
+}
+
+.interview-feedback-alert p {
+  margin: 0;
+}
+
+/* Bottom Action Buttons */
+.interview-actions-bar {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.interview-decide-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.interview-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform .18s, border-color .18s, background .18s;
+}
+
+.interview-btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn-key-badge {
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font: 7px var(--mono);
+  opacity: 0.8;
+}
+
+.btn-accept {
+  border-color: rgba(137, 237, 202, .45);
+  color: #dcfff1;
+  background: linear-gradient(110deg, rgba(46, 112, 80, .42), rgba(20, 56, 40, .28));
+}
+
+.btn-accept:hover {
+  border-color: var(--mint);
+  background: rgba(58, 136, 96, .52);
+  box-shadow: 0 0 20px rgba(120, 240, 190, .2);
+}
+
+.btn-reject {
+  border-color: rgba(255, 104, 117, .45);
+  color: #ffdedf;
+  background: linear-gradient(110deg, rgba(122, 40, 48, .42), rgba(64, 20, 24, .28));
+}
+
+.btn-reject:hover {
+  border-color: var(--red);
+  background: rgba(144, 46, 56, .52);
+  box-shadow: 0 0 20px rgba(255, 104, 117, .2);
+}
+
+.interview-success-row,
+.interview-failed-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.interview-enter-combat {
+  min-width: 140px;
+}
+
+.interview-lockdown-text {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid rgba(255, 104, 117, .4);
+  color: #ffa1a5;
+  background: rgba(60, 16, 20, .45);
+  font: 9px/1.5 var(--mono);
+}
+
+/* Right Column Manual */
+.interview-manual {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  overflow-y: auto;
+  background: rgba(6, 10, 13, .55);
+}
+
+.interview-manual h2 {
+  margin: 6px 0 4px;
+  color: #e5efea;
+  font-size: 24px;
+  font-weight: 520;
+  letter-spacing: -.045em;
+}
+
+.interview-guide-intro {
+  margin: 0 0 14px;
+  color: #7b8e84;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.rules-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(137, 190, 170, .14);
+  background: rgba(10, 16, 18, .4);
+}
+
+.rule-badge {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(137, 237, 202, .28);
+  color: var(--mint);
+  font: 8px var(--mono);
+  flex-shrink: 0;
+}
+
+.rule-item p {
+  margin: 0;
+  color: #a4beaf;
+  font: 8px/1.5 var(--mono);
+}
+
+.rule-healthy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid rgba(137, 237, 202, .22);
+  background: rgba(22, 48, 38, .2);
+}
+
+.rule-healthy-note p {
+  margin: 0;
+  color: #b3dfc9;
+  font: 8px/1.55 var(--mono);
+}
+
+@media (max-width: 860px) {
+  .interview-layout {
+    grid-template-columns: 1fr;
+  }
+  .interview-chamber {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .interview-scene-grid {
+    grid-template-columns: 1fr;
+  }
+}

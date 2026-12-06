@@ -1,0 +1,168 @@
+/* ── IceTeam credit button (top-right of the main menu) ───────────────── */
+.welcome-topline { position: absolute; }
+.ice-team { position: relative; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-end; }
+.ice-team > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid rgba(255, 204, 122, .4);
+  color: #ffe0a6;
+  background: rgba(72, 52, 20, .3);
+  font: 8px var(--mono);
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+.ice-team > button span { color: #ffd47e; font-size: 10px; }
+.ice-team > button:hover { transform: translateY(-1px); border-color: #ffe4ad; background: rgba(104, 74, 28, .4); }
+.ice-team-note {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 204, 122, .32);
+  color: #ffedc8;
+  background: rgba(20, 16, 8, .95);
+  font: 9px var(--mono);
+  letter-spacing: .05em;
+  animation: fade-in .18s ease both;
+}
+.ice-team-note::before { position: absolute; top: -4px; right: 16px; width: 7px; height: 7px; content: ""; background: rgba(20, 16, 8, .95); border-top: 1px solid rgba(255, 204, 122, .32); border-left: 1px solid rgba(255, 204, 122, .32); transform: rotate(45deg); }
+
+/* ── Account entry next to the binary code ───────────────────────────── */
+.menu-account {
+  position: absolute;
+  z-index: 4;
+  right: clamp(22px, 7vw, 120px);
+  bottom: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: min(310px, calc(100vw - 48px));
+}
+.menu-account-buttons { display: flex; gap: 8px; }
+.menu-account-btn {
+  min-height: 36px;
+  padding: 0 15px;
+  border: 1px solid rgba(137, 200, 174, .34);
+  color: #c9e6d7;
+  background: rgba(9, 20, 18, .72);
+  font: 800 9px var(--mono);
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: transform .18s, border-color .18s, background .18s, color .18s;
+}
+.menu-account-btn:hover { transform: translateY(-1px); border-color: rgba(160, 255, 214, .7); color: #eafff6; }
+.menu-account-btn.is-primary { border-color: rgba(146, 240, 198, .6); color: #eafff5; background: linear-gradient(110deg, rgba(52, 118, 88, .5), rgba(22, 60, 45, .35)); }
+.menu-account-btn.is-primary:hover { border-color: #b6ffdf; background: rgba(64, 143, 101, .5); }
+.menu-account-current { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 1px solid rgba(137, 237, 202, .4); color: #e6fff3; background: rgba(12, 26, 22, .8); cursor: pointer; text-align: left; transition: border-color .2s, background .2s; }
+.menu-account-current:hover { border-color: var(--mint); background: rgba(20, 44, 36, .9); }
+.menu-account-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(137, 237, 202, .45); color: #b6ffdf; font: 9px var(--mono); }
+.menu-account-current > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.menu-account-current b { overflow: hidden; font: 600 10px var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+.menu-account-current small { color: #7f9c8c; font: 7px var(--mono); letter-spacing: .05em; }
+.menu-account-note { color: #5f7468; font: 7px/1.5 var(--mono); text-align: right; letter-spacing: .03em; }
+
+/* ── Account dialog ───────────────────────────────────────────────────── */
+.account-backdrop { z-index: 400; }
+.account-window { position: relative; width: min(100%, 470px); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid rgba(137, 210, 180, .26); background: linear-gradient(150deg, rgba(15, 24, 24, .99), rgba(8, 12, 16, .99) 70%); box-shadow: 0 35px 130px rgba(0, 0, 0, .7); animation: modal-enter .3s cubic-bezier(.2, .8, .2, 1) both; }
+.account-window::before { position: absolute; top: 0; left: 0; width: 58px; height: 2px; content: ""; background: var(--mint); box-shadow: 0 0 12px rgba(137, 237, 202, .55); }
+.account-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 16px; border-bottom: 1px solid var(--line); }
+.account-head .eyebrow { font-size: 7px; }
+.account-head h2 { margin: 9px 0 0; color: #e5efea; font-size: 26px; font-weight: 520; letter-spacing: -.045em; }
+.account-tabs.is-single { grid-template-columns: 1fr; }
+.account-app-note { margin: 12px 24px 0; padding: 8px 10px; border: 1px solid rgba(255, 204, 122, .3); color: #d9be8b; background: rgba(70, 52, 22, .25); }
+.account-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 16px 24px 0; }
+.account-tabs button { min-height: 38px; border: 1px solid rgba(137, 183, 163, .2); color: #8ea497; background: rgba(10, 18, 18, .5); font: 800 8px var(--mono); letter-spacing: .12em; cursor: pointer; transition: color .18s, border-color .18s, background .18s; }
+.account-tabs button.is-active { border-color: var(--mint); color: #eafff5; background: linear-gradient(120deg, rgba(52, 118, 88, .42), rgba(22, 60, 45, .28)); }
+.account-form { display: flex; flex-direction: column; gap: 7px; padding: 16px 24px 22px; }
+.account-form label { margin-top: 5px; color: #9db3a7; font: 8px var(--mono); letter-spacing: .14em; }
+.account-form input { height: 40px; padding: 0 12px; border: 1px solid rgba(137, 183, 163, .24); outline: 0; color: #eafff5; background: rgba(4, 10, 11, .72); font: 12px var(--mono); letter-spacing: .05em; transition: border-color .2s, box-shadow .2s; }
+.account-form input:focus { border-color: rgba(146, 240, 198, .7); box-shadow: 0 0 0 2px rgba(120, 235, 190, .08); }
+.account-form input::placeholder { color: #4a6055; }
+.account-error { margin: 6px 0 0; padding: 8px 10px; border: 1px solid rgba(255, 110, 120, .4); color: #ffb0b4; background: rgba(80, 20, 26, .32); font: 9px/1.45 var(--mono); animation: nudge .25s ease; }
+.account-note { margin: 6px 0 0; color: #71857a; font: 8px/1.55 var(--mono); }
+.account-submit { display: flex; align-items: center; justify-content: space-between; min-height: 42px; margin-top: 10px; padding: 0 14px; border: 1px solid rgba(137, 237, 202, .5); color: #dcfff1; background: linear-gradient(110deg, rgba(52, 118, 88, .42), rgba(22, 60, 45, .28)); font: 9px var(--mono); letter-spacing: .1em; cursor: pointer; transition: background .2s, border-color .2s, transform .2s, opacity .2s; }
+.account-submit:disabled { opacity: .45; cursor: not-allowed; }
+.account-submit:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--mint); background: rgba(64, 143, 101, .45); }
+.account-submit span { font-size: 14px; }
+.account-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px 24px 22px; }
+.account-avatar { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid rgba(137, 237, 202, .45); color: #b6ffdf; background: rgba(20, 44, 36, .6); font: 14px var(--mono); }
+.account-name { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+.account-name b { overflow: hidden; color: #eafff5; font: 600 15px var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+.account-name small { color: #7f9c8c; font: 7px var(--mono); letter-spacing: .06em; }
+.account-sync { padding: 4px 7px; border: 1px solid rgba(137, 237, 202, .3); color: #a6f7d2; font: 7px var(--mono); letter-spacing: .08em; }
+.account-sync.is-busy { color: #ffd98a; border-color: rgba(255, 210, 130, .4); }
+.account-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; width: 100%; margin-top: 6px; }
+.account-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 10px; border: 1px solid rgba(137, 183, 163, .26); color: #c7e3d5; background: rgba(10, 20, 18, .6); font: 7px var(--mono); letter-spacing: .06em; cursor: pointer; transition: border-color .2s, background .2s; }
+.account-action span { color: #a6f7d2; font-size: 12px; }
+.account-action:hover:not(:disabled) { border-color: rgba(160, 255, 214, .6); background: rgba(30, 60, 46, .5); }
+.account-action:disabled { opacity: .45; cursor: wait; }
+.account-profile .account-note { width: 100%; margin: 0; }
+.account-logout { width: 100%; min-height: 34px; margin-top: 4px; border: 1px solid rgba(255, 130, 130, .32); color: #e7a6a6; background: rgba(58, 20, 22, .25); font: 8px var(--mono); letter-spacing: .1em; cursor: pointer; transition: background .2s, border-color .2s; }
+.account-logout:hover { border-color: #ff9a9a; background: rgba(90, 30, 33, .4); }
+
+/* ── Boss ICE windows: slow dodge + armour counter ───────────────────── */
+.ice-popup { transition: transform .65s cubic-bezier(.25, .6, .3, 1); }
+.ice-popup.is-boss { border-color: rgba(214, 120, 255, .6); background: linear-gradient(180deg, rgba(36, 14, 48, .97), rgba(16, 10, 22, .98)); }
+.ice-popup.is-boss .ice-popup-bar { background: linear-gradient(90deg, rgba(104, 36, 142, .9), rgba(64, 22, 96, .78)); }
+.ice-popup.is-boss .ice-popup-body { color: #e2c6ef; }
+.ice-popup-armor { padding: 1px 5px; border: 1px solid rgba(244, 190, 255, .5); color: #f3ccff; font: 7px var(--mono); letter-spacing: .06em; }
+
+@media (max-width: 900px) {
+  .menu-account { right: 18px; bottom: 78px; width: 260px; }
+  .menu-account-note { display: none; }
+}
+@media (max-width: 620px) {
+  .ice-team > button { height: 21px; padding: 0 7px; font-size: 6px; }
+  .ice-team-note { font-size: 7px; padding: 4px 7px; }
+  .menu-account { position: fixed; right: 14px; bottom: 58px; width: 220px; }
+  .menu-account-btn { flex: 1; min-height: 32px; padding: 0 8px; font-size: 7px; }
+  .menu-account-current { padding: 5px 7px; }
+  .account-backdrop { align-items: start; padding: 10px; overflow: auto; }
+  .account-window { max-height: none; margin: auto 0; }
+  .account-head { padding: 17px 15px 13px; }
+  .account-head h2 { font-size: 22px; }
+  .account-tabs { padding: 13px 15px 0; }
+  .account-tabs button { min-height: 34px; font-size: 7px; }
+  .account-form { padding: 13px 15px 18px; }
+  .account-profile { padding: 16px 15px 18px; }
+  .account-actions { grid-template-columns: 1fr; }
+}
+
+/* ── Offline / online mode cards ─────────────────────────────────────── */
+.menu-modes { display: flex; flex-direction: column; gap: 10px; max-width: 470px; margin-top: 22px; }
+.mode-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mode-card { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-height: 92px; padding: 12px 13px; border: 1px solid rgba(137, 183, 163, .25); color: #cfe6da; background: rgba(9, 18, 17, .62); text-align: left; cursor: pointer; transition: transform .18s, border-color .18s, background .18s; }
+.mode-card:hover { transform: translateY(-2px); border-color: rgba(150, 255, 214, .6); background: rgba(20, 42, 33, .7); }
+.mode-card.is-online { border-color: rgba(255, 204, 122, .3); }
+.mode-card.is-online:hover { border-color: rgba(255, 225, 165, .75); background: rgba(62, 46, 18, .5); }
+.mode-icon { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid currentColor; font-size: 12px; opacity: .85; }
+.mode-card b { font: 800 10px var(--mono); letter-spacing: .1em; }
+.mode-card small { color: #7e9287; font-size: 9px; line-height: 1.45; }
+.mode-note { color: #62766b; font: 7px/1.6 var(--mono); letter-spacing: .06em; }
+.mode-note > span { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 620px) {
+  .mode-choice { grid-template-columns: 1fr; }
+  .mode-card { min-height: 78px; }
+}
+
+/* Persistent offline warning in the game header */
+.offline-badge { padding: 4px 7px; border: 1px solid rgba(255, 150, 110, .5); color: #ffc2a0; background: rgba(80, 36, 18, .3); font: 700 7px var(--mono); letter-spacing: .1em; white-space: nowrap; }
+@media (max-width: 900px) { .offline-badge { display: none; } }
+
+/* Offline warning shown right above the start button */
+.mode-warning { margin: 8px 0 2px; padding: 8px 10px; border: 1px solid rgba(255, 150, 110, .42); color: #ffc2a0; background: rgba(80, 36, 18, .26); font: 8px/1.5 var(--mono); letter-spacing: .03em; }
+
+/* Endless-mode shortcut in the in-game header */
+.endless-top-button { border-color: rgba(255, 204, 122, .42); color: #ffe0a3; background: rgba(74, 52, 20, .26); }
+.endless-top-button > span:first-child { font-size: 14px; line-height: 1; color: #ffd88a; }
+.endless-top-button:hover { border-color: rgba(255, 232, 170, .85); color: #fff1cf; background: rgba(104, 74, 28, .38); }
+@media (max-width: 900px) {
+  .endless-top-button > span:last-child { display: none; }
+  .endless-top-button { padding: 0 7px; }
+}

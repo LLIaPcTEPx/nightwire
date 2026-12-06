@@ -1,0 +1,121 @@
+/* ── Combat spoils, chest tracker, collection countdown, dash button ──── */
+.boss-indicator { margin-top: 3px; color: #ff8b93; font: 7px var(--mono); font-style: normal; letter-spacing: .12em; }
+.boss-indicator::before { content: "◆"; margin-right: 4px; color: #ffd37a; }
+
+.loot-hud {
+  position: absolute;
+  z-index: 4;
+  top: 128px;
+  right: clamp(18px, 3vw, 44px);
+  width: 184px;
+  padding: 10px 12px 8px;
+  border: 1px solid rgba(255, 204, 102, .22);
+  background: linear-gradient(155deg, rgba(24, 21, 13, .9), rgba(7, 11, 12, .92));
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+.loot-hud-title { display: flex; align-items: center; justify-content: space-between; padding-bottom: 7px; border-bottom: 1px solid rgba(255, 204, 102, .14); color: #b3a27c; font: 7px var(--mono); letter-spacing: .13em; }
+.loot-hud-row { display: flex; align-items: baseline; gap: 6px; margin-top: 7px; }
+.loot-hud-row b { color: #f3e7c7; font: 600 16px var(--mono); }
+.loot-hud-row small { color: #887c62; font: 7px var(--mono); letter-spacing: .1em; }
+.loot-xp-mark { color: #8dffe1; font-size: 12px; }
+.loot-money-mark { display: grid; place-items: center; width: 13px; height: 13px; border: 1px solid rgba(255, 209, 106, .6); border-radius: 50%; color: #ffd16a; font: 700 8px var(--mono); }
+.chest-tracker { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 9px; padding-top: 7px; border-top: 1px solid rgba(255, 204, 102, .14); color: #e3c37d; font: 7px var(--mono); letter-spacing: .05em; }
+.chest-tracker i { width: 5px; height: 5px; border-radius: 50%; background: #ffd37a; box-shadow: 0 0 8px #ffcc66; animation: signal-pulse 1.8s ease-out infinite; }
+.chest-tracker.is-open { color: #88bf94; }
+.chest-tracker.is-open i { background: #93e0a2; box-shadow: 0 0 8px #93e0a2; animation: none; }
+
+.session-xp { margin-top: 10px; }
+.session-xp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: #6e8378; font: 7px var(--mono); letter-spacing: .08em; }
+.session-xp-head b { color: #9dffd9; font-weight: 500; }
+.session-xp-track { height: 3px; overflow: hidden; background: rgba(126, 176, 157, .17); }
+.session-xp-track i { display: block; height: 100%; background: linear-gradient(90deg, #4a9a7a, #a7ffd8); box-shadow: 0 0 9px rgba(136, 255, 209, .45); transition: width .18s linear; }
+.combat-level.is-leveled { color: #a9ffcd; text-shadow: 0 0 10px rgba(123, 255, 190, .5); }
+.level-up-tag { margin-left: 6px; padding: 2px 4px; border: 1px solid rgba(150, 255, 191, .45); color: #b8ffd3; font: 7px var(--mono); font-style: normal; animation: level-badge 1.6s ease-in-out infinite; }
+@keyframes level-badge { 0%, 100% { box-shadow: 0 0 0 rgba(150, 255, 191, 0); } 50% { box-shadow: 0 0 10px rgba(150, 255, 191, .35); } }
+
+.dash-button {
+  position: absolute;
+  z-index: 5;
+  right: clamp(20px, 3vw, 44px);
+  bottom: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 74px;
+  height: 74px;
+  border: 1.5px solid rgba(141, 255, 225, .5);
+  border-radius: 50%;
+  color: #eafff7;
+  background: radial-gradient(circle at 50% 32%, rgba(40, 92, 74, .85), rgba(7, 15, 14, .92));
+  box-shadow: 0 0 22px rgba(126, 255, 214, .18), inset 0 0 14px rgba(126, 255, 214, .1);
+  cursor: pointer;
+  touch-action: none;
+  transition: transform .15s, box-shadow .2s, opacity .2s;
+}
+.dash-button span { font: 600 9px var(--mono); letter-spacing: .14em; }
+.dash-button small { color: #7fc9ae; font: 6px var(--mono); letter-spacing: .05em; }
+.dash-button:hover { box-shadow: 0 0 30px rgba(126, 255, 214, .32); }
+.dash-button:active { transform: scale(.92); }
+.dash-button.is-cooling { opacity: .55; border-color: rgba(141, 255, 225, .25); box-shadow: none; }
+
+.collect-banner {
+  position: absolute;
+  z-index: 5;
+  top: 96px;
+  left: 50%;
+  width: min(360px, calc(100% - 32px));
+  padding: 12px 15px;
+  border: 1px solid rgba(255, 211, 122, .48);
+  background: linear-gradient(150deg, rgba(38, 32, 18, .94), rgba(10, 15, 15, .95));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 32px rgba(255, 197, 82, .08);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: collect-arrive .3s cubic-bezier(.2, .8, .2, 1) both;
+}
+.collect-banner-top { display: flex; align-items: center; justify-content: space-between; color: #c9b98e; font: 7px var(--mono); letter-spacing: .1em; }
+.collect-banner-top > span { display: flex; align-items: center; gap: 6px; }
+.collect-banner-top b { color: #ffe09a; font: 600 19px var(--mono); text-shadow: 0 0 14px rgba(255, 206, 100, .4); }
+.collect-banner strong { display: block; margin-top: 4px; color: #fff0c8; font: 600 14px var(--mono); letter-spacing: .12em; }
+.collect-banner p { margin: 5px 0 9px; color: #a39373; font: 8px/1.5 var(--mono); }
+.collect-track { height: 3px; overflow: hidden; background: rgba(255, 211, 122, .17); }
+.collect-track i { display: block; height: 100%; background: linear-gradient(90deg, #c08a32, #ffe09a); box-shadow: 0 0 10px rgba(255, 211, 122, .5); transition: width .15s linear; }
+
+.result-spoils { display: flex; flex-direction: column; gap: 1px; margin: 18px 0 15px; border-top: 1px solid rgba(132, 190, 150, .16); border-bottom: 1px solid rgba(132, 190, 150, .16); }
+.result-spoils > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 10px; min-height: 38px; }
+.result-spoils > div + div { border-top: 1px solid rgba(132, 190, 150, .09); }
+.result-spoils span { color: #75917b; font: 8px var(--mono); letter-spacing: .08em; }
+.result-spoils b { color: #c6f3d1; font: 14px var(--mono); font-weight: 500; white-space: nowrap; }
+.result-spoils b i { color: #78bd9d; font-style: normal; }
+.result-spoils small { grid-column: 2; color: #8fd7a8; font: 8px var(--mono); text-align: right; }
+.result-spoils .spoils-extra { color: #ffd98a; }
+.result-spoils .spoils-total { min-height: 46px; }
+.result-spoils .spoils-total span { color: #a2b9a9; }
+.result-spoils .spoils-total b { color: #e5ffdf; font-size: 19px; }
+
+@keyframes collect-arrive { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+@media (max-width: 900px) {
+  .loot-hud { top: 116px; width: 154px; }
+  .collect-banner { top: 82px; width: min(310px, calc(100% - 20px)); }
+  .dash-button { width: 64px; height: 64px; bottom: 200px; right: 16px; }
+}
+@media (max-width: 620px) {
+  .loot-hud { top: 92px; right: 12px; width: 122px; padding: 7px 8px 6px; }
+  .loot-hud-title { font-size: 6px; padding-bottom: 5px; }
+  .loot-hud-row { margin-top: 5px; gap: 4px; }
+  .loot-hud-row b { font-size: 12px; }
+  .loot-hud-row small { font-size: 6px; }
+  .chest-tracker { font-size: 6px; margin-top: 6px; padding-top: 5px; }
+  .arena-coordinate { display: none; }
+  .collect-banner { top: 78px; padding: 9px 11px; }
+  .collect-banner strong { font-size: 11px; }
+  .collect-banner p { font-size: 7px; }
+  .session-xp { margin-top: 8px; }
+  .session-xp-head { font-size: 6px; }
+  .dash-button { width: 58px; height: 58px; bottom: 180px; right: 12px; }
+  .dash-button span { font-size: 7px; }
+  .dash-button small { font-size: 5px; }
+}

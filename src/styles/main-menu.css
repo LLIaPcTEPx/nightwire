@@ -1,0 +1,121 @@
+/* ── Main menu ────────────────────────────────────────────────────────── */
+.menu-content { width: min(660px, calc(100% - 50px)); }
+
+.menu-actions { display: flex; flex-direction: column; gap: 11px; max-width: 470px; margin-top: 26px; }
+
+.menu-play-button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 68px;
+  padding: 0 16px;
+  border: 1px solid rgba(140, 240, 194, .6);
+  color: #eafff7;
+  background: linear-gradient(105deg, rgba(55, 129, 91, .5), rgba(22, 60, 44, .32));
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform .2s, border-color .2s, background .2s, box-shadow .2s;
+}
+.menu-play-button::before {
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 28%;
+  height: 100%;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(190, 255, 221, .14), transparent);
+  transform: skewX(-16deg);
+  transition: left .55s ease;
+}
+.menu-play-button:hover { transform: translateY(-2px); border-color: #b9ffdb; background: linear-gradient(105deg, rgba(68, 154, 108, .58), rgba(28, 74, 54, .4)); box-shadow: 0 16px 40px rgba(0, 0, 0, .4), 0 0 26px rgba(120, 240, 190, .12); }
+.menu-play-button:hover::before { left: 112%; }
+.menu-play-icon { display: grid; place-items: center; width: 41px; height: 41px; border: 1px solid rgba(178, 255, 222, .55); border-radius: 50%; color: #d9fff0; background: rgba(9, 24, 19, .5); font-size: 12px; }
+.menu-play-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.menu-play-copy b { font: 600 19px var(--mono); letter-spacing: .14em; }
+.menu-play-copy small { overflow: hidden; color: #9cc6b1; font: 8px var(--mono); letter-spacing: .05em; text-overflow: ellipsis; white-space: nowrap; }
+.menu-play-arrow { color: #b8f4d9; font: 18px var(--mono); transition: transform .2s; }
+.menu-play-button:hover .menu-play-arrow { transform: translate(2px, -2px); }
+
+.menu-profile-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid rgba(140, 190, 166, .18); background: rgba(7, 14, 15, .55); }
+.menu-profile-strip > span { display: flex; flex-direction: column; gap: 5px; min-height: 45px; justify-content: center; padding: 7px 10px; }
+.menu-profile-strip > span + span { border-left: 1px solid rgba(140, 190, 166, .13); }
+.menu-profile-strip i { color: #6b8177; font: 6px var(--mono); font-style: normal; letter-spacing: .11em; }
+.menu-profile-strip b { overflow: hidden; color: #d3e8db; font: 11px var(--mono); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+
+.menu-secondary { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.menu-exe-button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-height: 41px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 204, 120, .34);
+  color: #ecdcbd;
+  background: rgba(78, 56, 23, .24);
+  font: 8px var(--mono);
+  letter-spacing: .07em;
+  text-decoration: none;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+.menu-exe-button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.menu-exe-button b { margin-left: auto; color: #b79a68; font-size: 7px; font-weight: 500; white-space: nowrap; }
+.menu-exe-button:hover { transform: translateY(-1px); border-color: rgba(255, 226, 166, .8); background: rgba(104, 74, 30, .34); }
+.menu-screen-button { min-height: 41px; padding: 0 13px; border: 1px solid rgba(140, 190, 166, .24); color: #a9c4b4; background: rgba(12, 22, 21, .5); font: 8px var(--mono); letter-spacing: .08em; cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
+.menu-screen-button:hover { border-color: rgba(159, 232, 197, .6); color: #d8f6e4; background: rgba(24, 43, 35, .7); }
+
+.menu-hint-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 3px; color: #5f746a; font: 6.5px var(--mono); letter-spacing: .06em; }
+.menu-hint-row > span { display: flex; align-items: center; gap: 6px; }
+
+.menu-back-button { align-self: flex-start; margin-top: 4px; padding: 4px 0; border: 0; color: #7f9a8c; background: transparent; font: 8px var(--mono); letter-spacing: .08em; cursor: pointer; transition: color .2s; }
+.menu-back-button:hover { color: #c7ecd7; }
+.menu-nickname-form { margin-top: 26px; }
+
+/* Menu return button in the game header */
+.nav-menu-return { display: inline-flex; align-items: center; gap: 5px; color: #8fa79b !important; }
+.nav-menu-return > span { color: #cfe6d9; font-size: 13px; line-height: 1; }
+.nav-menu-return em { font-style: normal; }
+.nav-menu-return:hover { color: #d9fbe9 !important; }
+.nav-menu-return::after { display: none; }
+@media (max-width: 900px) {
+  .nav-menu-return em { display: none; }
+  .nav-menu-return { padding: 0 5px !important; border-right: 1px solid rgba(150, 183, 174, .16); }
+  .nav-menu-return > span { font-size: 17px; }
+}
+
+/* ── Arena pause menu ─────────────────────────────────────────────────── */
+.arena-pause-backdrop { position: absolute; z-index: 7; inset: 0; display: grid; place-items: center; padding: 20px; cursor: auto; background: rgba(3, 6, 8, .62); backdrop-filter: blur(7px); animation: fade-in .2s ease both; }
+.arena-pause { width: min(100%, 400px); padding: 26px 26px 22px; border: 1px solid rgba(139, 226, 187, .32); background: linear-gradient(150deg, rgba(14, 26, 22, .98), rgba(8, 13, 15, .99)); box-shadow: 0 28px 90px rgba(0, 0, 0, .6); animation: modal-enter .3s cubic-bezier(.2, .8, .2, 1) both; }
+.pause-kicker { display: flex; align-items: center; gap: 8px; color: #8fbfa7; font: 7px var(--mono); letter-spacing: .12em; }
+.arena-pause h2 { margin: 12px 0 7px; color: #e6f2ea; font-size: 27px; font-weight: 520; letter-spacing: -.05em; }
+.arena-pause p { margin: 0 0 18px; color: #8ba095; font-size: 10px; line-height: 1.6; }
+.arena-pause p b { color: #cbe6d7; font: 10px var(--mono); }
+.pause-primary { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 43px; padding: 0 13px; margin-bottom: 8px; border: 1px solid rgba(137, 237, 202, .5); color: #dcfff1; background: linear-gradient(100deg, rgba(52, 120, 86, .4), rgba(24, 60, 45, .25)); font: 9px var(--mono); letter-spacing: .1em; cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
+.pause-primary:hover { transform: translateY(-1px); border-color: #a5ffd8; background: rgba(64, 143, 101, .45); }
+.pause-secondary { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 35px; padding: 0 13px; margin-bottom: 6px; border: 1px solid rgba(148, 183, 171, .2); color: #a7bdb1; background: transparent; font: 8px var(--mono); letter-spacing: .08em; cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
+.pause-secondary:hover { border-color: rgba(180, 210, 194, .5); color: #d9ece2; background: rgba(30, 48, 40, .4); }
+.pause-menu { border-color: rgba(255, 204, 120, .3); color: #e3c791; }
+.pause-menu:hover { border-color: rgba(255, 226, 166, .75); color: #ffedc9; background: rgba(80, 58, 24, .3); }
+.pause-hint { display: block; margin-top: 10px; color: #5f746a; font: 7px var(--mono); letter-spacing: .06em; text-align: center; }
+
+
+@media (max-width: 620px) {
+  .menu-content { width: calc(100% - 48px); }
+  .menu-actions { margin-top: 20px; gap: 9px; }
+  .menu-play-button { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 9px; min-height: 58px; padding: 0 11px; }
+  .menu-play-icon { width: 32px; height: 32px; font-size: 10px; }
+  .menu-play-copy b { font-size: 15px; }
+  .menu-play-copy small { font-size: 7px; }
+  .menu-profile-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu-profile-strip > span:nth-child(3) { border-left: 0; border-top: 1px solid rgba(140, 190, 166, .13); }
+  .menu-profile-strip > span:nth-child(4) { border-top: 1px solid rgba(140, 190, 166, .13); }
+  .menu-exe-button { flex-basis: 100%; }
+  .menu-screen-button { flex: 1; }
+  .menu-hint-row { display: none; }
+  .arena-pause { padding: 20px 17px 17px; }
+  .arena-pause h2 { font-size: 23px; }
+}

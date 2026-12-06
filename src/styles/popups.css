@@ -1,0 +1,94 @@
+/* ── Language switcher ────────────────────────────────────────────────── */
+.lang-switch { display: inline-flex; align-items: center; gap: 3px; padding: 2px; border: 1px solid rgba(140, 190, 166, .2); background: rgba(10, 18, 18, .55); }
+.lang-switch button { min-width: 34px; height: 27px; padding: 0 8px; border: 0; color: #7f948b; background: transparent; font: 8px var(--mono); letter-spacing: .12em; cursor: pointer; transition: color .18s, background .18s; }
+.lang-switch button:hover { color: #cfe9dc; }
+.lang-switch button.is-active { color: #eafff5; background: rgba(72, 130, 100, .38); box-shadow: inset 0 -2px 0 rgba(150, 240, 200, .5); }
+
+/* ── Hostile ICE popups during protected-node combat ──────────────────── */
+.popup-layer { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
+.ice-popup {
+  position: absolute;
+  width: min(330px, 78vw);
+  overflow: hidden;
+  border: 1px solid rgba(255, 120, 130, .55);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(46, 16, 22, .97), rgba(18, 12, 16, .98));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .55), 0 0 22px rgba(255, 90, 110, .16);
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  animation: popup-in .26s cubic-bezier(.2, .8, .2, 1) both;
+}
+.ice-popup:active { cursor: grabbing; }
+.ice-popup-bar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 10px; background: linear-gradient(90deg, rgba(158, 38, 54, .85), rgba(112, 26, 38, .7)); }
+.ice-popup-icon { color: #ffd9a0; font-size: 11px; }
+.ice-popup-title { flex: 1; overflow: hidden; color: #ffe3e6; font: 600 9px var(--mono); letter-spacing: .06em; text-overflow: ellipsis; white-space: nowrap; }
+.ice-popup-close { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid rgba(255, 150, 150, .4); border-radius: 2px; color: #ffd2d4; background: rgba(20, 6, 8, .35); font: 13px/1 var(--mono); cursor: pointer; transition: background .16s, transform .16s, border-color .16s; }
+.ice-popup-close:hover { transform: scale(1.12); border-color: #ff8c8f; background: rgba(220, 60, 70, .6); }
+.ice-popup-body { padding: 13px 15px 12px; color: #e7c9cb; font: 11px/1.5 var(--mono); }
+.ice-popup-actions { display: flex; gap: 7px; padding: 0 15px 13px; }
+.ice-popup-fake-btn { padding: 5px 13px; border: 1px solid rgba(255, 150, 150, .35); border-radius: 2px; color: #d69ea1; font: 8px var(--mono); letter-spacing: .05em; opacity: .55; }
+.ice-popup-fake-btn.ghost { opacity: .35; }
+@keyframes popup-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* HUD counter for open windows */
+.popup-counter { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.popup-counter-label { color: #b98b8f; font: 7px var(--mono); letter-spacing: .12em; }
+.popup-counter-pips { display: flex; gap: 3px; }
+.popup-counter-pips i { width: 6px; height: 6px; border: 1px solid rgba(255, 120, 130, .4); transform: rotate(45deg); }
+.popup-counter-pips i.is-filled { background: #ff6875; box-shadow: 0 0 7px rgba(255, 104, 117, .6); }
+.popup-counter.is-danger .popup-counter-label { color: #ff8c8f; }
+
+/* Dead close button: black, unclickable, clearly out of order. */
+.ice-popup-close.is-dead,
+.ice-popup-close.is-dead:hover {
+  border-color: #000;
+  color: #050505;
+  background: #0a0a0a;
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, .9);
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
+  opacity: .95;
+}
+.ice-popup { will-change: translate; cursor: grab; }
+.ice-popup.is-dragging { cursor: grabbing; }
+.ice-popup.is-hit { animation: ice-impact .19s ease-out; }
+.ice-popup.is-cracked { border-color: rgba(255, 150, 120, .8); box-shadow: 0 0 22px rgba(255, 90, 60, .25); }
+.ice-popup.is-boss.is-cracked { border-color: rgba(255, 130, 90, .95); }
+.ice-popup-smash {
+  padding: 0 15px 10px;
+  color: #d98f7a;
+  font: 700 7px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.ice-popup.is-boss .ice-popup-smash { color: #e5a0ff; }
+.ice-popup-crack { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ice-popup-crack i { position: absolute; width: 1px; height: 120%; background: linear-gradient(180deg, transparent, rgba(255, 210, 190, .85), transparent); transform-origin: top center; }
+.ice-popup-crack i:nth-child(1) { top: -10%; left: 32%; transform: rotate(24deg); }
+.ice-popup-crack i:nth-child(2) { top: -8%; left: 61%; transform: rotate(-18deg); height: 90%; }
+.ice-popup-crack i:nth-child(3) { top: -6%; left: 78%; transform: rotate(38deg); height: 70%; }
+@keyframes ice-impact {
+  0% { filter: brightness(2.2); }
+  35% { transform: scale(1.05); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+[data-graphics="low"] .ice-popup.is-hit { animation: none !important; filter: none !important; }
+
+
+/* Open-variant windows (encrypted nodes): a live ✕ in the corner. */
+.ice-popup.is-open .ice-popup-close.is-live {
+  border-color: rgba(140, 240, 190, .55);
+  color: #d9ffe9;
+  background: rgba(30, 90, 60, .45);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.ice-popup.is-open .ice-popup-close.is-live:hover {
+  transform: scale(1.15) rotate(90deg);
+  border-color: #b6ffe1;
+  background: rgba(60, 150, 100, .6);
+}
+.ice-popup-smash.is-open-hint { color: #8fd8b4; }
