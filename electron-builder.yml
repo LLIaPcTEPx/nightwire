@@ -1,0 +1,30 @@
+appId: net.nightwire.anomaly
+productName: NIGHTWIRE
+executableName: NIGHTWIRE
+copyright: "NIGHTWIRE/NET — synthetic game environment"
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - "!dist/downloads/**"
+  - "!dist/release/**"
+  - electron/**/*
+  - build/icon.ico
+  - package.json
+extraMetadata:
+  main: electron/main.cjs
+  description: "NIGHTWIRE/NET — минималистичная 2D-игра о взломе синтетической сети."
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+  artifactName: NIGHTWIRE-NET.exe
+  icon: build/icon.ico
+portable:
+  artifactName: NIGHTWIRE-NET.exe
+  requestExecutionLevel: user
+  unpackDirName: NIGHTWIRE
+compression: maximum
+asar: true
