@@ -650,6 +650,16 @@ const S: Dict = {
   "secret.death": ["IT FOUND YOU", "ОН НАШЁЛ ТЕБЯ"],
   "secret.deathDesc": ["Only a shadow… and then nothing. The ritual starts over.", "Только тень… и ничего. Ритуал начинается заново."],
   "secret.menuDots": ["MENU OFFLINE // PLEASE WAIT", "МЕНЮ ОТКЛЮЧЕНО // ПОДОЖДИТЕ"],
+
+  // ── Code dial (the dedicated entry for the ritual) ─────────────────────
+  "dial.title": ["ACCESS DIAL", "ЦИФЕРБЛАТ ДОСТУПА"],
+  "dial.hint": ["ENTER 4 DIGITS", "ВВЕДИТЕ 4 ЦИФРЫ"],
+  "dial.clear": ["CLEAR", "СБРОС"],
+  "dial.wrong": ["WRONG CODE", "НЕВЕРНЫЙ КОД"],
+
+  // ── Touch controls ─────────────────────────────────────────────────────
+  "combat.fire": ["FIRE", "ОГОНЬ"],
+  "combat.autoAim": ["AUTO", "АВТО"],
 };
 
 function format(template: string, vars?: Record<string, string | number>): string {

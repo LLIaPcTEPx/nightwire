@@ -119,3 +119,37 @@
   .dash-button span { font-size: 7px; }
   .dash-button small { font-size: 5px; }
 }
+
+/* Touch fire button — auto-aims at the nearest enemy while held. */
+.touch-fire-button {
+  position: absolute;
+  z-index: 5;
+  right: clamp(20px, 3vw, 44px);
+  bottom: 318px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 88px;
+  height: 88px;
+  border: 1.5px solid rgba(255, 150, 110, .55);
+  border-radius: 50%;
+  color: #ffe9df;
+  background: radial-gradient(circle at 50% 32%, rgba(110, 52, 34, .85), rgba(16, 8, 8, .92));
+  box-shadow: 0 0 22px rgba(255, 130, 90, .18), inset 0 0 14px rgba(255, 150, 110, .12);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform .12s, box-shadow .2s, opacity .2s;
+}
+.touch-fire-button span { font: 600 10px var(--mono); letter-spacing: .18em; }
+.touch-fire-button small { color: #d99a82; font: 6px var(--mono); letter-spacing: .12em; }
+.touch-fire-button:active { transform: scale(.92); box-shadow: 0 0 34px rgba(255, 130, 90, .4); }
+.touch-fire-button:disabled { opacity: .45; }
+
+@media (max-width: 620px) {
+  .dash-button { right: 14px; bottom: 252px; width: 62px; height: 62px; }
+  .touch-fire-button { right: 12px; bottom: 336px; width: 78px; height: 78px; }
+}

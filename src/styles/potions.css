@@ -129,7 +129,8 @@
 }
 
 @media (max-width: 620px) {
-  .potion-rack { top: 240px; right: 12px; width: 68px; padding: 7px 6px; }
+  /* The right edge belongs to the touch controls — the belt moves left. */
+  .potion-rack { top: 240px; right: auto; left: 12px; width: 68px; padding: 7px 6px; }
   .potion-slot { height: 46px; }
   .potion-flask { width: 21px; height: 24px; }
   .potion-rack-hint { display: none; }

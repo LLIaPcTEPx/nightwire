@@ -434,3 +434,116 @@
   35% { opacity: .95; }
   100% { opacity: 0; }
 }
+
+/* ── Access dial: the dedicated entry for the ritual ──────────────────── */
+.menu-dial {
+  position: absolute;
+  z-index: 3;
+  top: 84px;
+  right: clamp(16px, 3.4vw, 52px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 252px;
+  padding: 16px 16px 14px;
+  border: 1px solid rgba(150, 230, 200, .25);
+  background: linear-gradient(165deg, rgba(12, 22, 22, .93), rgba(6, 10, 12, .95));
+  box-shadow: 0 22px 70px rgba(0, 0, 0, .55);
+  animation: fade-in .4s ease both;
+}
+.dial-head { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dial-head span { display: flex; align-items: center; gap: 7px; color: #8fd7bd; font: 700 8px var(--mono); letter-spacing: .18em; }
+.dial-head b { color: #6e9187; font: 7px var(--mono); letter-spacing: .12em; }
+.dial-face {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  border: 1px solid rgba(150, 230, 200, .3);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(28, 58, 50, .55), rgba(8, 14, 16, .9) 72%);
+  box-shadow: inset 0 0 30px rgba(126, 255, 214, .06), 0 0 26px rgba(126, 255, 214, .08);
+}
+.dial-face::before {
+  position: absolute;
+  inset: 12px;
+  content: "";
+  border: 1px dashed rgba(150, 230, 200, .18);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.dial-digit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1px solid rgba(150, 230, 200, .35);
+  border-radius: 50%;
+  color: #cdeee2;
+  background: rgba(10, 20, 20, .85);
+  font: 600 12px var(--mono);
+  cursor: pointer;
+  transform: rotate(var(--angle)) translateY(-82px) rotate(calc(-1 * var(--angle)));
+  transition: color .15s, background .15s, border-color .15s, scale .12s;
+}
+.dial-digit:hover { border-color: #b9ffe4; background: rgba(60, 130, 100, .5); }
+.dial-digit:active { scale: .88; }
+.dial-digit.is-used { color: #7fd6b4; border-color: rgba(126, 255, 214, .55); }
+.dial-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+}
+.dial-slots { display: flex; gap: 6px; }
+.dial-slots i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 32px;
+  border: 1px solid rgba(150, 230, 200, .3);
+  color: #b9ffe4;
+  background: rgba(8, 16, 18, .8);
+  font: 600 14px var(--mono);
+  font-style: normal;
+}
+.dial-slots i.is-filled { border-color: rgba(126, 255, 214, .7); box-shadow: 0 0 12px rgba(126, 255, 214, .25); }
+.dial-clear {
+  padding: 4px 10px;
+  border: 1px solid rgba(150, 230, 200, .25);
+  color: #78907f;
+  background: rgba(8, 14, 16, .7);
+  font: 700 6.5px var(--mono);
+  letter-spacing: .22em;
+  cursor: pointer;
+}
+.dial-clear:hover { border-color: #b9ffe4; color: #cdeee2; }
+.dial-wrong { color: #ff8f96; font: 700 8px var(--mono); letter-spacing: .24em; animation: spike-alarm .55s ease; }
+.menu-dial.is-shake { animation: dial-shake .55s cubic-bezier(.36, .07, .19, .97); }
+@keyframes dial-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); }
+  40%, 60% { transform: translateX(7px); }
+}
+@media (max-width: 620px) {
+  .menu-dial { top: 60px; right: 10px; width: 188px; padding: 11px 10px 10px; gap: 8px; }
+  .dial-face { width: 158px; height: 158px; }
+  .dial-digit {
+    width: 27px;
+    height: 27px;
+    margin: -13.5px 0 0 -13.5px;
+    font-size: 10px;
+    transform: rotate(var(--angle)) translateY(-57px) rotate(calc(-1 * var(--angle)));
+  }
+  .dial-slots { gap: 4px; }
+  .dial-slots i { width: 19px; height: 25px; font-size: 11px; }
+}

@@ -188,6 +188,8 @@ interface InputState {
   mouseY: number;
   firing: boolean;
   dashQueued: boolean;
+  /** Touch fire button: the game auto-aims at the nearest enemy while held. */
+  autoAim: boolean;
 }
 
 interface HudState {
@@ -1206,7 +1208,7 @@ let Q: GraphicsConfig = graphicsConfig("high");
 
 export default function Arena({ target, nickname, stats, reward, level, xp, xpRequired, lang, graphics, ownedSkills, endlessMode = false, potions, potionSlots = 0, potionEffects, onPotionUse, onPotionPickup, onSkillPickup, onSkillNotice, onGameEvent, onFinish, onAbandon, onMenu, cipherTimeMs = 0 }: ArenaProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const inputRef = useRef<InputState>({ keys: new Set(), pointerKeys: new Set(), mouseX: 0, mouseY: 0, firing: false, dashQueued: false });
+  const inputRef = useRef<InputState>({ keys: new Set(), pointerKeys: new Set(), mouseX: 0, mouseY: 0, firing: false, dashQueued: false, autoAim: false });
   const statsRef = useRef(stats);
   statsRef.current = stats;
   const effectsRef = useRef<PotionEffects>(potionEffects ?? { strength: 0, speed: 0, regen: 0 });
@@ -1223,6 +1225,9 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
   potionSlotsRef.current = potionSlots;
   const drinkLockRef = useRef(false);
   const [drinkFx, setDrinkFx] = useState<{ id: PotionId; key: number } | null>(null);
+  // Touch devices get the fire button (auto-aim) in addition to the D-pad.
+  const [touchUI] = useState(() => typeof window !== "undefined"
+    && (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0));
 
   /** Slot click / hotkey: play the drink animation first, then the effect lands. */
   function drinkPotion(index: number) {
@@ -1390,7 +1395,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
       const direction = movementDirection(event);
       if (direction) input.keys.delete(direction);
     };
-    const releaseKeys = () => { input.keys.clear(); input.pointerKeys.clear(); input.firing = false; };
+    const releaseKeys = () => { input.keys.clear(); input.pointerKeys.clear(); input.firing = false; input.autoAim = false; };
 
     const addExplosion = (x: number, y: number, color: string, amount: number, scale = 1) => {
       const count = Math.max(1, Math.round(amount * Q.particles));
@@ -1525,7 +1530,20 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           game.driftX += ((moveLength > 0 ? (moveX / moveLength) * 20 : 0) - game.driftX) * driftBlend;
           game.driftY += ((moveLength > 0 ? (moveY / moveLength) * 20 : 0) - game.driftY) * driftBlend;
         }
-        game.angle = Math.atan2(input.mouseY - height / 2, input.mouseX - width / 2);
+        if (input.autoAim && game.enemies.length > 0) {
+          // Touch fire button: track the nearest enemy for the player.
+          let aimTarget = game.enemies[0];
+          let aimDist = Math.hypot(aimTarget.x - game.playerX, aimTarget.y - game.playerY);
+          for (const enemy of game.enemies) {
+            const dist = Math.hypot(enemy.x - game.playerX, enemy.y - game.playerY);
+            if (dist < aimDist) { aimDist = dist; aimTarget = enemy; }
+          }
+          game.angle = Math.atan2(aimTarget.y - game.playerY, aimTarget.x - game.playerX);
+          input.mouseX = width / 2 + Math.cos(game.angle) * 260;
+          input.mouseY = height / 2 + Math.sin(game.angle) * 260;
+        } else {
+          game.angle = Math.atan2(input.mouseY - height / 2, input.mouseX - width / 2);
+        }
 
         if (input.firing && game.fireIn <= 0) {
           const barrels = liveStats.multishot;
@@ -2047,6 +2065,27 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
         >
           <span>{t(lang, "combat.dash")}</span>
           <small>{hud.dashIn > 0 ? `${hud.dashIn.toFixed(1)}s` : t(lang, "combat.dashKey")}</small>
+        </button>
+      )}
+
+      {touchUI && (
+        <button
+          type="button"
+          className="touch-fire-button"
+          aria-label={t(lang, "combat.fire")}
+          disabled={paused || result !== null}
+          onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) => {
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            inputRef.current.autoAim = true;
+            inputRef.current.firing = true;
+          }}
+          onPointerUp={() => { inputRef.current.firing = false; inputRef.current.autoAim = false; }}
+          onPointerCancel={() => { inputRef.current.firing = false; inputRef.current.autoAim = false; }}
+          onLostPointerCapture={() => { inputRef.current.firing = false; inputRef.current.autoAim = false; }}
+        >
+          <span>{t(lang, "combat.fire")}</span>
+          <small>{t(lang, "combat.autoAim")}</small>
         </button>
       )}
 

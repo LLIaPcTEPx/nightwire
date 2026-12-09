@@ -8,6 +8,7 @@ import CandidateScreening from "./components/CandidateScreening";
 import SkillTree from "./components/SkillTree";
 import AchievementsPanel from "./components/AchievementsPanel";
 import SecretRiddle from "./components/SecretRiddle";
+import CodeDial from "./components/CodeDial";
 import { DEFAULT_SAVE, generateTargets, getGameStats, loadSave, nextModuleCost, normalizeSaveData, removeAndRefill, STORAGE_KEY, xpToNextLevel } from "./game/data";
 import { ACHIEVEMENT_TOTAL, SECRET_ACHIEVEMENT, SECRET_CODE, achievementDef, evaluateAchievements, type AchievementId } from "./game/achievements";
 import { MODULE_MAP, SKILL_MAP, totalAbilityPoints } from "./game/skills";
@@ -680,6 +681,15 @@ function App() {
     setToast(t(lang, "secret.deathDesc"));
     recordEvent(t(lang, "secret.death"), "warning");
   }, [lang, recordEvent]);
+
+  // The access dial materializes only under the whispered settings:
+  // Russian language · small text · terminal font.
+  const dialActive = lang === "ru" && textScale === "small" && fontChoice === "terminal";
+  const handleDialCode = useCallback((code: string) => {
+    if (code !== SECRET_CODE.join("")) return false;
+    setSecretOpen(true);
+    return true;
+  }, []);
 
   const handleSecretSuccess = useCallback(() => {
     setSecretOpen(false);
@@ -1447,7 +1457,9 @@ function App() {
             )}
             <div className="welcome-disclaimer"><i /> {t(lang, "menu.disclaimer")}</div>
           </div>
-          <div className="welcome-side-code" aria-hidden="true">01001110<br />01000101<br />01010100<br />01010111<br />01001001<br />01010010<br />01000101</div>
+          {dialActive
+            ? <CodeDial lang={lang} onSubmit={handleDialCode} />
+            : <div className="welcome-side-code" aria-hidden="true">01001110<br />01000101<br />01010100<br />01010111<br />01001001<br />01010010<br />01000101</div>}
 
           <div className="menu-account" aria-label={t(lang, "account.title")}>
             {session && playMode !== "offline" ? (

@@ -47,6 +47,9 @@
 
 * { box-sizing: border-box; }
 
+/* Phones: kill the double-tap zoom delay on every control. */
+button, input, textarea, select, a { touch-action: manipulation; }
+
 html { min-width: 320px; background: var(--bg); scroll-behavior: smooth; }
 
 body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); }
@@ -57,7 +60,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, [role="button"]:focu
 button:disabled { cursor: not-allowed; }
 ::selection { color: #07100d; background: var(--mint); }
 
-.app-shell { position: relative; min-height: 100vh; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 50% -12%, rgba(33, 70, 61, .16), transparent 39%), var(--bg); }
+.app-shell { position: relative; min-height: 100vh; min-height: 100dvh; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 50% -12%, rgba(33, 70, 61, .16), transparent 39%), var(--bg); }
 .ambient-grid { position: fixed; z-index: -1; inset: 0; pointer-events: none; opacity: .22; background-image: linear-gradient(rgba(129, 179, 165, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(129, 179, 165, .045) 1px, transparent 1px); background-size: 48px 48px; mask-image: linear-gradient(180deg, #000, transparent 86%); }
 .ambient-grid::after { position: absolute; inset: 0; content: ""; background: radial-gradient(ellipse at 50% 45%, transparent 12%, rgba(2, 5, 8, .45) 100%); }
 
@@ -504,6 +507,8 @@ button:disabled { cursor: not-allowed; }
   .scan-button { justify-content: center; width: 38px; min-width: 38px; height: 36px; min-height: 36px; padding: 0; border: 1px solid rgba(128, 221, 187, .32); }
   .scan-button svg { flex: 0 0 auto; }
   .scan-button span, .scan-button kbd { display: none; }
+  /* Icon-only utility buttons — the row can't fit their labels on a phone. */
+  .install-button > span:not([aria-hidden="true"]) { display: none; }
   .network-map-column { min-height: 348px; }
   .workspace-heading { height: 47px; flex-basis: 47px; }
   .workspace-heading h2 { font-size: 10px; }
