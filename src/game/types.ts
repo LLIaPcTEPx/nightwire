@@ -60,6 +60,10 @@ export interface SaveData {
   potions: PotionId[];
   /** Merchant stock — rerolled every 5 minutes. */
   shop: ShopStock;
+  /** Unlocked achievement ids (the 11th, "secret", joins the list only when found). */
+  achievements: string[];
+  /** Lifetime counters feeding achievement goals. */
+  achCounters: Record<string, number>;
 }
 
 export interface ShopListing {

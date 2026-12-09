@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Arena, { type SkillPickupNotice, type Spoils } from "./Arena";
+import Arena, { type ArenaGameEvent, type SkillPickupNotice, type Spoils } from "./Arena";
 import DoxGate from "./DoxGate";
 import { skillDetail, skillName, t, type Lang } from "../game/i18n";
 import { getGameStats } from "../game/data";
@@ -19,6 +19,8 @@ interface EndlessModeProps {
   potionSlots: number;
   onEarn: (amount: number) => void;
   onSkillNotice: (notice: SkillPickupNotice) => void;
+  /** In-combat events for achievement counters. */
+  onGameEvent?: (event: ArenaGameEvent) => void;
   /** Level 16+ paints the whole screen red while the run lasts. */
   onFury: (fury: boolean) => void;
   onExit: () => void;
@@ -80,7 +82,7 @@ function initialRun(runId: number): RunState {
  * the run starts with a CLEARED belt, refilled by chest drops. When the run
  * ends, the saved game inventory comes back untouched.
  */
-export default function EndlessMode({ nickname, lang, graphics, level, xp, xpRequired, potionSlots, onEarn, onSkillNotice, onFury, onExit }: EndlessModeProps) {
+export default function EndlessMode({ nickname, lang, graphics, level, xp, xpRequired, potionSlots, onEarn, onSkillNotice, onGameEvent, onFury, onExit }: EndlessModeProps) {
   const [run, setRun] = useState<RunState>(() => initialRun(1));
   // Endless is a roguelike: purchased profile skills are ignored; chest skills
   // apply only to this run and are reset when the run restarts or exits.
@@ -191,6 +193,7 @@ export default function EndlessMode({ nickname, lang, graphics, level, xp, xpReq
           onPotionPickup={collectRunPotion}
           onSkillPickup={collectRunSkill}
           onSkillNotice={onSkillNotice}
+          onGameEvent={onGameEvent}
           onFinish={handleFinish}
           onAbandon={() => setRun((current) => ({ ...current, phase: "over" }))}
           onMenu={onExit}

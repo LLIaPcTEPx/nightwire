@@ -24,6 +24,7 @@ interface AccountPanelProps {
   onUpload: () => void;
   onDownload: () => void;
   onCloudStatus?: (available: boolean) => void;
+  onLeaderboard: () => void;
   onClose: () => void;
 }
 
@@ -36,7 +37,7 @@ const ERROR_KEY: Record<AccountErrorCode, string> = {
   errNetwork: "account.errNetwork",
 };
 
-export default function AccountPanel({ lang, initialMode = "login", allowRegister = true, session, cloud, syncing, onSession, onUpload, onDownload, onCloudStatus, onClose }: AccountPanelProps) {
+export default function AccountPanel({ lang, initialMode = "login", allowRegister = true, session, cloud, syncing, onSession, onUpload, onDownload, onCloudStatus, onLeaderboard, onClose }: AccountPanelProps) {
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
@@ -87,7 +88,10 @@ export default function AccountPanel({ lang, initialMode = "login", allowRegiste
             <div className="eyebrow"><span className="signal-dot" /> {t(lang, "account.seal")}</div>
             <h2 id="account-title">{session ? t(lang, "account.profile") : t(lang, "account.title")}<span className="accent-dot">.</span></h2>
           </div>
-          <button className="icon-close" onClick={onClose} aria-label={t(lang, "account.close")}>×</button>
+          <div className="account-head-actions">
+            <button type="button" className="account-action account-leaderboard-btn" onClick={onLeaderboard}>{t(lang, "leaderboard.button")}</button>
+            <button className="icon-close" onClick={onClose} aria-label={t(lang, "account.close")}>×</button>
+          </div>
         </header>
 
         {session ? (

@@ -1,15 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
-import Arena, { type Spoils } from "./components/Arena";
+import Arena, { type ArenaGameEvent, type Spoils } from "./components/Arena";
 import CipherGate from "./components/CipherGate";
 import HackedDetails from "./components/HackedDetails";
 import ItemHunt from "./components/ItemHunt";
 import CandidateScreening from "./components/CandidateScreening";
 import SkillTree from "./components/SkillTree";
+import AchievementsPanel from "./components/AchievementsPanel";
+import SecretRiddle from "./components/SecretRiddle";
 import { DEFAULT_SAVE, generateTargets, getGameStats, loadSave, nextModuleCost, normalizeSaveData, removeAndRefill, STORAGE_KEY, xpToNextLevel } from "./game/data";
+import { ACHIEVEMENT_TOTAL, SECRET_ACHIEVEMENT, SECRET_CODE, achievementDef, evaluateAchievements, type AchievementId } from "./game/achievements";
 import { MODULE_MAP, SKILL_MAP, totalAbilityPoints } from "./game/skills";
 import { loadLang, saveLang, skillName, t, type Lang } from "./game/i18n";
-import { loadGraphics, loadShowFps, saveGraphics, saveShowFps, type GraphicsLevel } from "./game/settings";
+import {
+  loadFontChoice,
+  loadGraphics,
+  loadShowFps,
+  loadTextScale,
+  saveFontChoice,
+  saveGraphics,
+  saveShowFps,
+  saveTextScale,
+  type FontChoice,
+  type GraphicsLevel,
+  type TextScale,
+} from "./game/settings";
 import Settings from "./components/Settings";
 import FpsCounter from "./components/FpsCounter";
 import AccountPanel from "./components/AccountPanel";
@@ -424,6 +439,22 @@ function App() {
   const bootHydrated = useRef(false);
   // Normal-mode potion runtime (shared across every fight, like the belt itself).
   const potionRuntime = usePotionEffects();
+  // Achievements + the 8-3-1-5 secret ritual.
+  const [achOpen, setAchOpen] = useState(false);
+  const [secretOpen, setSecretOpen] = useState(false);
+  const [achNotices, setAchNotices] = useState<AchievementId[]>([]);
+  const achNotified = useRef<Set<string>>(new Set());
+  const secretSeq = useRef<number[]>([]);
+  // Interface preferences.
+  const [textScale, setTextScale] = useState<TextScale>(() => loadTextScale());
+  const [fontChoice, setFontChoice] = useState<FontChoice>(() => loadFontChoice());
+  const switchTextScale = (next: TextScale) => { setTextScale(next); saveTextScale(next); };
+  const switchFont = (next: FontChoice) => { setFontChoice(next); saveFontChoice(next); };
+
+  useEffect(() => {
+    document.documentElement.dataset.textScale = textScale;
+    document.documentElement.dataset.font = fontChoice;
+  }, [textScale, fontChoice]);
 
   useEffect(() => { void checkServer().then(setCloudReady); }, []);
 
@@ -574,6 +605,7 @@ function App() {
     return () => window.clearInterval(timer);
   }, []);
 
+
   useEffect(() => {
     setSave((current) => {
       const sameNodes = current.activeComputers.length === targets.length &&
@@ -595,6 +627,84 @@ function App() {
     setEvents((current) => [createEvent(message, tone), ...current].slice(0, 18));
   }, []);
 
+  // ── Achievements ────────────────────────────────────────────────────────
+  const bumpAch = useCallback((key: string, amount = 1) => {
+    setSave((current) => ({
+      ...current,
+      achCounters: { ...current.achCounters, [key]: (current.achCounters[key] ?? 0) + amount },
+    }));
+  }, []);
+
+  // Counters and level feed the achievement goals; the secret is unlocked by
+  // the ritual alone and never appears here.
+  useEffect(() => {
+    const fresh = evaluateAchievements(save.achCounters, save.level)
+      .filter((id) => !save.achievements.includes(id) && !achNotified.current.has(id));
+    if (!fresh.length) return;
+    for (const id of fresh) achNotified.current.add(id);
+    setSave((current) => ({
+      ...current,
+      achievements: [...current.achievements, ...fresh.filter((id) => !current.achievements.includes(id))],
+    }));
+    setAchNotices((queue) => [...queue, ...fresh]);
+    for (const id of fresh) recordEvent(`${t(lang, "ach.toast")}: ${t(lang, `ach.${id}`)}`, "good");
+  }, [save.achCounters, save.level, save.achievements, lang, recordEvent]);
+
+  // The ritual: press 8 3 1 5 in the main menu.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (screen !== "menu" || secretOpen) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const match = /^(?:Digit|Numpad)([0-9])$/.exec(event.code);
+      if (!match) return;
+      const digit = Number(match[1]);
+      const expected = SECRET_CODE[secretSeq.current.length];
+      if (digit === expected) {
+        secretSeq.current = [...secretSeq.current, digit];
+        if (secretSeq.current.length === SECRET_CODE.length) {
+          secretSeq.current = [];
+          setSecretOpen(true);
+        }
+      } else {
+        secretSeq.current = digit === SECRET_CODE[0] ? [digit] : [];
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [screen, secretOpen]);
+
+  const handleSecretFail = useCallback(() => {
+    setSecretOpen(false);
+    secretSeq.current = [];
+    setToast(t(lang, "secret.deathDesc"));
+    recordEvent(t(lang, "secret.death"), "warning");
+  }, [lang, recordEvent]);
+
+  const handleSecretSuccess = useCallback(() => {
+    setSecretOpen(false);
+    secretSeq.current = [];
+    if (!save.achievements.includes(SECRET_ACHIEVEMENT)) {
+      achNotified.current.add(SECRET_ACHIEVEMENT);
+      setSave((current) => current.achievements.includes(SECRET_ACHIEVEMENT)
+        ? current
+        : { ...current, achievements: [...current.achievements, SECRET_ACHIEVEMENT] });
+      setAchNotices((queue) => [...queue, SECRET_ACHIEVEMENT]);
+      recordEvent(`${t(lang, "ach.toast")}: ${t(lang, "ach.secret")}`, "good");
+    }
+  }, [lang, recordEvent, save.achievements]);
+
+  /** In-combat events (windows, spikes, chests, potions) feed the counters. */
+  const handleGameEvent = useCallback((event: ArenaGameEvent) => {
+    const map: Record<ArenaGameEvent, string> = {
+      windowClosed: "windows",
+      spikeKilled: "spikes",
+      chestOpened: "chests",
+      potionDrunk: "potions",
+    };
+    bumpAch(map[event]);
+  }, [bumpAch]);
+
   function initializeProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nickname = nicknameDraft.trim().slice(0, 20);
@@ -615,6 +725,7 @@ function App() {
     if (pendingEndless.current) {
       pendingEndless.current = false;
       setInEndless(true);
+      bumpAch("endless");
     }
   }
 
@@ -776,6 +887,7 @@ function App() {
     }));
     recordEvent(t(lang, "shop.bought", { name: t(lang, `potion.${id}`), price: def.price }), "good");
     setToast(t(lang, "shop.bought", { name: t(lang, `potion.${id}`), price: def.price }));
+    bumpAch("buys");
   }
 
   const finishMission = useCallback((won: boolean, combatDurationMs = 0, spoils: Spoils = { xp: 0, money: 0 }) => {
@@ -802,6 +914,9 @@ function App() {
       const updatedHacked = [...save.hackedComputers, record];
       const nextWithHistory = { ...next, hackedComputers: updatedHacked };
       setSave(nextWithHistory);
+      bumpAch("wins");
+      bumpAch("credits", reward);
+      if (activeTarget.kind === "boss") bumpAch("bosses");
       const didLevelUp = next.level > save.level;
       recordEvent(
         `${activeTarget.hostname} очищен. +${reward} CR / +${xpReward} XP${didLevelUp ? ` // УРОВЕНЬ ${next.level}` : ""}`,
@@ -818,7 +933,7 @@ function App() {
     missionStartedAt.current = null;
     cipherDuration.current = 0;
     setActiveTarget(null);
-  }, [activeTarget, dropTarget, recordEvent, save, stats.rewardMultiplier, stats.xpMultiplier]);
+  }, [activeTarget, bumpAch, dropTarget, recordEvent, save, stats.rewardMultiplier, stats.xpMultiplier]);
 
   const abandonMission = useCallback(() => {
     if (activeTarget) {
@@ -944,13 +1059,15 @@ function App() {
       return;
     }
     setInEndless(true);
+    bumpAch("endless");
     setScreen("game");
   }
 
   const earnEndlessMoney = useCallback((amount: number) => {
     setSave((current) => ({ ...current, credits: current.credits + amount }));
+    bumpAch("credits", amount);
     recordEvent(t(lang, "endless.incomeEvent", { amount }), "good");
-  }, [lang, recordEvent]);
+  }, [bumpAch, lang, recordEvent]);
 
   return (
     <div className="app-shell" data-graphics={graphics} data-fury={fury ? "true" : undefined}>
@@ -969,6 +1086,7 @@ function App() {
           potionSlots={stats.inventorySlots}
           onEarn={earnEndlessMoney}
           onSkillNotice={(notice) => setToast(`${notice.name} · ${notice.detail}`)}
+          onGameEvent={handleGameEvent}
           onFury={setFury}
           onExit={() => { setInEndless(false); setScreen("menu"); }}
         />
@@ -992,6 +1110,10 @@ function App() {
               <span>{t(lang, "top.endless")}</span>
             </button>
           )}
+          <button className="install-button settings-button" onClick={() => setLeaderboardOpen(true)} title={t(lang, "leaderboard.button")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3c0 2.2-1.8 4-4 4h-.4A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.4 13H8c-2.2 0-4-1.8-4-4V6h3V4Zm0 4H6v1c0 1.1.9 2 2 2V8Zm10 0v3c1.1 0 2-.9 2-2V8h-2Z" /></svg>
+            <span>{t(lang, "leaderboard.button")}</span>
+          </button>
           <button className="install-button settings-button" onClick={() => setSettingsOpen(true)} title={t(lang, "top.settings")}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.5 3.5-1.9-1.1.3-2.2-2.1-1.2-1.7 1.4-2-.8-.5-2.1h-2.4l-.5 2.1-2 .8-1.7-1.4-2.1 1.2.3 2.2L3.5 12l1.9 1.1-.3 2.2 2.1 1.2 1.7-1.4 2 .8.5 2.1h2.4l.5-2.1 2-.8 1.7 1.4 2.1-1.2-.3-2.2L20.5 12Z" /></svg>
             <span>{t(lang, "top.settings")}</span>
@@ -1175,6 +1297,7 @@ function App() {
           onPotionUse={drinkPotionSlot}
           onSkillPickup={awardBonusSkill}
           onSkillNotice={(notice) => setToast(`${notice.name} · ${notice.detail}`)}
+          onGameEvent={handleGameEvent}
           onFinish={finishMission}
           onAbandon={abandonMission}
           onMenu={() => { abandonMission(); setScreen("menu"); }}
@@ -1194,9 +1317,13 @@ function App() {
           lang={lang}
           graphics={graphics}
           showFps={showFps}
+          textScale={textScale}
+          fontChoice={fontChoice}
           onLang={switchLang}
           onGraphics={switchGraphics}
           onShowFps={switchShowFps}
+          onTextScale={switchTextScale}
+          onFont={switchFont}
           onClose={() => setSettingsOpen(false)}
         />
       )}
@@ -1337,6 +1464,9 @@ function App() {
               </div>
             )}
             <button type="button" className="menu-account-btn leaderboard-menu-btn" onClick={() => setLeaderboardOpen(true)}>{t(lang, "leaderboard.button")}</button>
+            <button type="button" className="menu-account-btn ach-menu-btn" onClick={() => setAchOpen(true)}>
+              {t(lang, "ach.button")}<em className="ach-menu-count">{Math.min(save.achievements.length, ACHIEVEMENT_TOTAL)}/{ACHIEVEMENT_TOTAL}</em>
+            </button>
             {playMode === "offline" && (
               <button type="button" className="menu-account-btn offline-exit-btn" onClick={exitOffline}>{t(lang, "offline.exit")}</button>
             )}
@@ -1348,6 +1478,37 @@ function App() {
 
       {leaderboardOpen && typeof document !== "undefined" && createPortal(
         <LeaderboardPanel lang={lang} offline={playMode === "offline"} onClose={() => setLeaderboardOpen(false)} />,
+        document.body,
+      )}
+
+      {achOpen && typeof document !== "undefined" && createPortal(
+        <AchievementsPanel
+          lang={lang}
+          unlocked={save.achievements}
+          counters={save.achCounters}
+          level={save.level}
+          onClose={() => setAchOpen(false)}
+        />,
+        document.body,
+      )}
+
+      {secretOpen && typeof document !== "undefined" && createPortal(
+        <SecretRiddle
+          lang={lang}
+          graphics={graphics}
+          profile={{ nickname: save.nickname, level: save.level, credits: save.credits, hacked: save.hackedComputers.length }}
+          onFail={handleSecretFail}
+          onSuccess={handleSecretSuccess}
+        />,
+        document.body,
+      )}
+
+      {achNotices.length > 0 && typeof document !== "undefined" && createPortal(
+        <div className="ach-toast-stack" aria-live="polite">
+          {achNotices.map((id, index) => (
+            <AchievementToast key={`${id}-${index}`} id={id} lang={lang} onDone={() => setAchNotices((queue) => queue.filter((_, i) => i !== index))} />
+          ))}
+        </div>,
         document.body,
       )}
 
@@ -1364,10 +1525,32 @@ function App() {
           onCloudStatus={setCloudReady}
           onUpload={uploadProgress}
           onDownload={downloadProgress}
+          onLeaderboard={() => { setAccountOpen(false); setLeaderboardOpen(true); }}
           onClose={() => setAccountOpen(false)}
         />
       ), document.body)}
 
+    </div>
+  );
+}
+
+/** Fly-in card announcing a freshly unlocked achievement. */
+function AchievementToast({ id, lang, onDone }: { id: string; lang: Lang; onDone: () => void }) {
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  useEffect(() => {
+    const timer = window.setTimeout(() => doneRef.current(), id === "secret" ? 6500 : 4500);
+    return () => window.clearTimeout(timer);
+  }, [id]);
+  const def = achievementDef(id);
+  return (
+    <div className={`ach-toast ${id === SECRET_ACHIEVEMENT ? "is-secret" : ""}`}>
+      <span className="ach-toast-icon" aria-hidden="true">{def?.icon ?? "★"}</span>
+      <div className="ach-toast-copy">
+        <small>{t(lang, "ach.toast")}</small>
+        <b>{t(lang, `ach.${id}`)}</b>
+        <i>{t(lang, `ach.${id}Desc`)}</i>
+      </div>
     </div>
   );
 }

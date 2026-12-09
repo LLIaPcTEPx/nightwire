@@ -166,3 +166,7 @@
   .endless-top-button > span:last-child { display: none; }
   .endless-top-button { padding: 0 7px; }
 }
+
+/* Head actions: leaderboard shortcut + close */
+.account-head-actions { display: flex; align-items: center; gap: 10px; }
+.account-leaderboard-btn { min-height: 30px; padding: 0 11px; white-space: nowrap; }

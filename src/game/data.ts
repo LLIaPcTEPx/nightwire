@@ -1,5 +1,6 @@
 import { WORDS } from "./words";
 import { MODULES, SKILLS, SKILL_ROOT_ID, moduleCost, type StatKey } from "./skills";
+import { ACHIEVEMENT_IDS } from "./achievements";
 import { makeShopStock, POTION_IDS } from "./potions";
 import type { CipherPuzzle, GameStats, HackedComputerRecord, NetworkNode, NodeKind, PotionId, SaveData, ShopStock } from "./types";
 
@@ -19,6 +20,8 @@ export const DEFAULT_SAVE: SaveData = {
   activeComputers: [],
   potions: [],
   shop: makeShopStock(0),
+  achievements: [],
+  achCounters: {},
 };
 
 /** Validate/migrate cloud saves as well as localStorage saves from older builds. */
@@ -95,6 +98,16 @@ export function normalizeSaveData(value: unknown): SaveData {
     if (listings.length === 0 || shop.restockAt <= 0) shop = makeShopStock(0);
   }
 
+  const achievements = Array.isArray(parsed.achievements)
+    ? Array.from(new Set(parsed.achievements.filter((id): id is string => typeof id === "string" && ACHIEVEMENT_IDS.includes(id as never))))
+    : [];
+  const achCounters: Record<string, number> = {};
+  if (parsed.achCounters && typeof parsed.achCounters === "object") {
+    for (const [key, value] of Object.entries(parsed.achCounters as Record<string, unknown>)) {
+      if (typeof key === "string" && Number.isFinite(value)) achCounters[key] = Math.max(0, Number(value));
+    }
+  }
+
   return {
     ...DEFAULT_SAVE,
     nickname: typeof parsed.nickname === "string" ? parsed.nickname.slice(0, 20) : "",
@@ -108,6 +121,8 @@ export function normalizeSaveData(value: unknown): SaveData {
     activeComputers,
     potions,
     shop,
+    achievements,
+    achCounters,
   };
 }
 

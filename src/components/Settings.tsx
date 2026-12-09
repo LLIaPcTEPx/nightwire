@@ -1,13 +1,25 @@
-import { graphicsConfig, GRAPHICS_ORDER, type GraphicsLevel } from "../game/settings";
+import {
+  FONT_ORDER,
+  TEXT_SCALE_ORDER,
+  graphicsConfig,
+  GRAPHICS_ORDER,
+  type FontChoice,
+  type GraphicsLevel,
+  type TextScale,
+} from "../game/settings";
 import { LANGUAGES, t, type Lang } from "../game/i18n";
 
 interface SettingsProps {
   lang: Lang;
   graphics: GraphicsLevel;
   showFps: boolean;
+  textScale: TextScale;
+  fontChoice: FontChoice;
   onLang: (lang: Lang) => void;
   onGraphics: (level: GraphicsLevel) => void;
   onShowFps: (value: boolean) => void;
+  onTextScale: (scale: TextScale) => void;
+  onFont: (font: FontChoice) => void;
   onClose: () => void;
 }
 
@@ -29,7 +41,26 @@ const BAR_WIDTH: Record<GraphicsLevel, string> = {
   high: "100%",
 };
 
-export default function Settings({ lang, graphics, showFps, onLang, onGraphics, onShowFps, onClose }: SettingsProps) {
+const SIZE_KEY: Record<TextScale, string> = {
+  small: "settings.sizeSmall",
+  normal: "settings.sizeNormal",
+  large: "settings.sizeLarge",
+};
+
+const FONT_KEY: Record<FontChoice, string> = {
+  mono: "settings.fontMono",
+  system: "settings.fontSystem",
+  serif: "settings.fontSerif",
+  terminal: "settings.fontTerminal",
+};
+
+const SIZE_PREVIEW: Record<TextScale, string> = {
+  small: "10px",
+  normal: "13px",
+  large: "17px",
+};
+
+export default function Settings({ lang, graphics, showFps, textScale, fontChoice, onLang, onGraphics, onShowFps, onTextScale, onFont, onClose }: SettingsProps) {
   const config = graphicsConfig(graphics);
 
   return (
@@ -108,6 +139,46 @@ export default function Settings({ lang, graphics, showFps, onLang, onGraphics, 
               ))}
             </div>
             <p className="settings-desc">{t(lang, "settings.note")}</p>
+          </section>
+
+          <section className="settings-group">
+            <div className="settings-group-label"><span className="settings-index">04</span>{t(lang, "settings.textSize")}</div>
+            <div className="settings-segmented" role="radiogroup" aria-label={t(lang, "settings.textSize")}>
+              {TEXT_SCALE_ORDER.map((scale) => (
+                <button
+                  key={scale}
+                  role="radio"
+                  aria-checked={textScale === scale}
+                  className={textScale === scale ? "is-active" : ""}
+                  onClick={() => onTextScale(scale)}
+                >
+                  {t(lang, SIZE_KEY[scale])}
+                </button>
+              ))}
+            </div>
+            <p className="settings-desc">{t(lang, "settings.textSizeDesc")}</p>
+          </section>
+
+          <section className="settings-group">
+            <div className="settings-group-label"><span className="settings-index">05</span>{t(lang, "settings.font")}</div>
+            <div className="settings-segmented" role="radiogroup" aria-label={t(lang, "settings.font")}>
+              {FONT_ORDER.map((font) => (
+                <button
+                  key={font}
+                  role="radio"
+                  aria-checked={fontChoice === font}
+                  className={fontChoice === font ? "is-active" : ""}
+                  onClick={() => onFont(font)}
+                >
+                  {t(lang, FONT_KEY[font])}
+                </button>
+              ))}
+            </div>
+            <div className="settings-font-preview" aria-label={t(lang, "settings.previewLabel")}>
+              <small>{t(lang, "settings.previewLabel")}</small>
+              <span style={{ fontFamily: `var(--mono)`, fontSize: SIZE_PREVIEW[textScale] }}>NIGHTWIRE // 0123456789 // АаБб 12:34</span>
+            </div>
+            <p className="settings-desc">{t(lang, "settings.fontDesc")}</p>
           </section>
         </div>
 

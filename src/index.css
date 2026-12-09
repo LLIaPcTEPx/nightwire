@@ -12,6 +12,7 @@
 @import "./styles/interview.css";
 @import "./styles/leaderboard.css";
 @import "./styles/potions.css";
+@import "./styles/achievements.css";
 
 :root {
   color-scheme: dark;
@@ -33,6 +34,16 @@
   --amber: #ffc17c;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
+
+/* Font preset (settings): swap the shared mono stack. */
+:root[data-font="system"] { --mono: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+:root[data-font="serif"] { --mono: Georgia, "Times New Roman", serif; }
+:root[data-font="terminal"] { --mono: "Courier New", Courier, monospace; }
+
+/* Text size (settings): page zoom, like the browser's Ctrl +/-. */
+:root[data-text-scale="small"] { zoom: 0.9; }
+:root[data-text-scale="normal"] { zoom: 1; }
+:root[data-text-scale="large"] { zoom: 1.12; }
 
 * { box-sizing: border-box; }
 
@@ -630,4 +641,86 @@ button:disabled { cursor: not-allowed; }
 
 @media (max-width: 620px) {
   .network-map-column > .network-map { height: 285px; min-height: 260px; flex-basis: 285px; }
+}
+/* ── HIGH-ONLY UI MOTION: flowing gradients, sheens, pulses ───────────── */
+[data-graphics="high"] .welcome-screen {
+  background:
+    radial-gradient(ellipse at 62% 45%, rgba(24, 71, 56, .32), transparent 44%),
+    radial-gradient(ellipse at 26% 74%, rgba(28, 86, 106, .2), transparent 48%),
+    radial-gradient(ellipse at 82% 12%, rgba(46, 96, 66, .14), transparent 40%),
+    #070b0f;
+  background-size: 175% 175%, 195% 195%, 160% 160%, auto;
+  animation: bg-flow 24s ease-in-out infinite alternate;
+}
+@keyframes bg-flow {
+  0% { background-position: 0% 35%, 88% 68%, 70% 10%, 0 0; }
+  100% { background-position: 98% 72%, 8% 22%, 12% 88%, 0 0; }
+}
+[data-graphics="high"] .welcome-grid { animation: grid-drift 32s linear infinite; }
+@keyframes grid-drift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 49px 49px, 49px 49px; }
+}
+[data-graphics="high"] .welcome-orbit { animation: orbit-breathe 11s ease-in-out infinite alternate; }
+[data-graphics="high"] .welcome-orbit.orbit-b { animation-delay: -5.5s; }
+@keyframes orbit-breathe {
+  from { opacity: .5; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.05); }
+}
+[data-graphics="high"] .menu-play-button::before {
+  left: 112%;
+  transition: none;
+  animation: menu-sheen-idle 5.4s cubic-bezier(.45, 0, .2, 1) infinite;
+}
+@keyframes menu-sheen-idle {
+  0%, 55% { left: -40%; }
+  100% { left: 112%; }
+}
+[data-graphics="high"] .mode-card.is-online { animation: online-glow 3.4s ease-in-out infinite; }
+@keyframes online-glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(126, 255, 214, 0); }
+  50% { box-shadow: 0 0 28px rgba(126, 255, 214, .16); }
+}
+[data-graphics="high"] .menu-account-btn:not(.offline-exit-btn) { position: relative; overflow: hidden; }
+[data-graphics="high"] .menu-account-btn:not(.offline-exit-btn)::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(190, 255, 224, .14) 50%, transparent 62%);
+  transform: translateX(-130%);
+  animation: btn-sheen 7s ease-in-out infinite;
+}
+[data-graphics="high"] .menu-account-btn:nth-child(2)::after { animation-delay: -2.3s; }
+[data-graphics="high"] .menu-account-btn:nth-child(3)::after { animation-delay: -4.6s; }
+@keyframes btn-sheen {
+  0%, 72% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+/* Skill tree: drifting grid and a breathing glow behind the window. */
+[data-graphics="high"] .ability-window { animation: modal-enter .34s cubic-bezier(.2, .8, .2, 1) both, ability-haze 14s ease-in-out infinite alternate; }
+[data-graphics="high"] .ability-window::before { animation: ability-grid-drift 26s linear infinite; }
+@keyframes ability-haze {
+  from { box-shadow: 0 40px 140px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 240, 200, .04); }
+  to { box-shadow: 0 40px 170px rgba(0, 0, 0, .78), inset 0 1px 0 rgba(255, 240, 200, .1), 0 0 60px rgba(196, 176, 110, .08); }
+}
+@keyframes ability-grid-drift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 46px 46px, 46px 46px; }
+}
+[data-graphics="high"] .ab-node .node-dot { animation: node-pulse 2.8s ease-in-out infinite; }
+@keyframes node-pulse {
+  0%, 100% { opacity: .75; }
+  50% { opacity: 1; filter: drop-shadow(0 0 6px rgba(255, 246, 218, .8)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-graphics="high"] .welcome-screen,
+  [data-graphics="high"] .welcome-grid,
+  [data-graphics="high"] .welcome-orbit,
+  [data-graphics="high"] .menu-play-button::before,
+  [data-graphics="high"] .mode-card.is-online,
+  [data-graphics="high"] .menu-account-btn::after,
+  [data-graphics="high"] .ability-window,
+  [data-graphics="high"] .ability-window::before,
+  [data-graphics="high"] .ab-node .node-dot { animation: none; }
 }

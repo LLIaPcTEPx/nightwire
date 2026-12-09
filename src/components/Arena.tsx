@@ -20,6 +20,9 @@ export interface SkillPickupNotice {
   detail: string;
 }
 
+/** In-combat events that feed achievement counters. */
+export type ArenaGameEvent = "windowClosed" | "spikeKilled" | "chestOpened" | "potionDrunk";
+
 interface ArenaProps {
   target: NetworkNode;
   nickname: string;
@@ -44,6 +47,8 @@ interface ArenaProps {
   onPotionPickup?: (id: PotionId) => void;
   onSkillPickup?: (skillId: string) => void;
   onSkillNotice?: (notice: SkillPickupNotice) => void;
+  /** Small in-combat events for achievement counters. */
+  onGameEvent?: (event: ArenaGameEvent) => void;
   onFinish: (won: boolean, combatDurationMs: number, spoils: Spoils) => void;
   onAbandon: () => void;
   onMenu: () => void;
@@ -1199,7 +1204,7 @@ function strikeChest(game: CombatState) {
 /** Live quality settings for the render helpers (one arena is active at a time). */
 let Q: GraphicsConfig = graphicsConfig("high");
 
-export default function Arena({ target, nickname, stats, reward, level, xp, xpRequired, lang, graphics, ownedSkills, endlessMode = false, potions, potionSlots = 0, potionEffects, onPotionUse, onPotionPickup, onSkillPickup, onSkillNotice, onFinish, onAbandon, onMenu, cipherTimeMs = 0 }: ArenaProps) {
+export default function Arena({ target, nickname, stats, reward, level, xp, xpRequired, lang, graphics, ownedSkills, endlessMode = false, potions, potionSlots = 0, potionEffects, onPotionUse, onPotionPickup, onSkillPickup, onSkillNotice, onGameEvent, onFinish, onAbandon, onMenu, cipherTimeMs = 0 }: ArenaProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inputRef = useRef<InputState>({ keys: new Set(), pointerKeys: new Set(), mouseX: 0, mouseY: 0, firing: false, dashQueued: false });
   const statsRef = useRef(stats);
@@ -1212,6 +1217,8 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
   potionUseRef.current = onPotionUse;
   const potionPickupRef = useRef(onPotionPickup);
   potionPickupRef.current = onPotionPickup;
+  const gameEventRef = useRef(onGameEvent);
+  gameEventRef.current = onGameEvent;
   const potionSlotsRef = useRef(potionSlots);
   potionSlotsRef.current = potionSlots;
   const drinkLockRef = useRef(false);
@@ -1225,6 +1232,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
     drinkLockRef.current = true;
     setDrinkFx({ id, key: Date.now() });
     potionUseRef.current?.(index);
+    gameEventRef.current?.("potionDrunk");
     window.setTimeout(() => {
       drinkLockRef.current = false;
       setDrinkFx(null);
@@ -1338,6 +1346,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           if (spike.clicksLeft <= 0) {
             addExplosion(spike.x, spike.y, "#ff6850", 30, 1.15);
             game.particles.push(makeParticle(spike.x, spike.y - 30, "#ffb3a3", 1, 1.4, t(lang, "spike.name")));
+            gameEventRef.current?.("spikeKilled");
           }
           break;
         }
@@ -1650,6 +1659,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
             if (!game.chest.opened && Math.hypot(bullet.x - game.chest.x, bullet.y - game.chest.y) < 30) {
               bullet.life = 0;
               strikeChest(game);
+              if (game.chest.opened) gameEventRef.current?.("chestOpened");
             }
             for (const enemy of game.enemies) {
               if (enemy.hp <= 0) continue;
@@ -1700,6 +1710,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           }
           if (!game.chest.opened && Math.hypot(game.chest.x - game.playerX, game.chest.y - game.playerY) < 42) {
             strikeChest(game);
+            if (game.chest.opened) gameEventRef.current?.("chestOpened");
           }
         }
 
@@ -1880,6 +1891,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
   const closePopup = (id: number) => {
     popupsRef.current = popupsRef.current.filter((entry) => entry.id !== id);
     setPopups(popupsRef.current);
+    gameEventRef.current?.("windowClosed");
   };
   const dragPopup = (id: number, x: number, y: number) => {
     popupsRef.current = popupsRef.current.map((entry) => entry.id === id ? { ...entry, x, y } : entry);

@@ -70,6 +70,28 @@ export function graphicsConfig(level: GraphicsLevel): GraphicsConfig {
   return GRAPHICS_PRESETS[level] ?? GRAPHICS_PRESETS.high;
 }
 
+/** UI text size — implemented as page zoom (like the browser's Ctrl +/-). */
+export type TextScale = "small" | "normal" | "large";
+
+/** UI font family preset (applied to the shared --mono stack). */
+export type FontChoice = "mono" | "system" | "serif" | "terminal";
+
+export const TEXT_SCALE_ORDER: TextScale[] = ["small", "normal", "large"];
+export const FONT_ORDER: FontChoice[] = ["mono", "system", "serif", "terminal"];
+
+export const TEXT_SCALE_VALUES: Record<TextScale, number> = {
+  small: 0.9,
+  normal: 1,
+  large: 1.12,
+};
+
+export const FONT_STACKS: Record<FontChoice, string> = {
+  mono: '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
+  system: '"Segoe UI", "Helvetica Neue", Arial, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  terminal: '"Courier New", Courier, monospace',
+};
+
 const KEY = "nightwire-graphics";
 const FPS_KEY = "nightwire-show-fps";
 
@@ -102,6 +124,45 @@ export function loadShowFps(): boolean {
 export function saveShowFps(value: boolean): void {
   try {
     localStorage.setItem(FPS_KEY, value ? "1" : "0");
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+const TEXT_SCALE_KEY = "nightwire-text-scale";
+const FONT_KEY = "nightwire-font";
+
+export function loadTextScale(): TextScale {
+  try {
+    const raw = localStorage.getItem(TEXT_SCALE_KEY);
+    if (raw === "small" || raw === "normal" || raw === "large") return raw;
+  } catch {
+    // Defaults still apply.
+  }
+  return "normal";
+}
+
+export function saveTextScale(scale: TextScale): void {
+  try {
+    localStorage.setItem(TEXT_SCALE_KEY, scale);
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function loadFontChoice(): FontChoice {
+  try {
+    const raw = localStorage.getItem(FONT_KEY);
+    if (raw === "mono" || raw === "system" || raw === "serif" || raw === "terminal") return raw;
+  } catch {
+    // Defaults still apply.
+  }
+  return "mono";
+}
+
+export function saveFontChoice(font: FontChoice): void {
+  try {
+    localStorage.setItem(FONT_KEY, font);
   } catch {
     // Ignore storage failures.
   }
