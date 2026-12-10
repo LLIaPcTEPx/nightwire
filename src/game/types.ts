@@ -1,3 +1,5 @@
+import type { WallCounts, WallTypeId } from "./walls";
+
 export type NodeKind = "workstation" | "encrypted" | "boss";
 
 /** Potions bought in the merchant shop or found in endless-mode chests. */
@@ -58,6 +60,8 @@ export interface SaveData {
   activeComputers: NetworkNode[];
   /** Persistent potion inventory: one potion per slot, never stacked. */
   potions: PotionId[];
+  /** Owned deployable walls, stacked by type (bought in the merchant shop). */
+  walls: WallCounts;
   /** Merchant stock — rerolled every 5 minutes. */
   shop: ShopStock;
   /** Unlocked achievement ids (the 11th, "secret", joins the list only when found). */
@@ -67,7 +71,8 @@ export interface SaveData {
 }
 
 export interface ShopListing {
-  id: PotionId;
+  /** A potion or a wall type — the shop sells both. */
+  id: PotionId | WallTypeId;
   count: number;
 }
 

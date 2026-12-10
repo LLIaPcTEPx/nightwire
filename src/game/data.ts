@@ -2,6 +2,7 @@ import { WORDS } from "./words";
 import { MODULES, SKILLS, SKILL_ROOT_ID, moduleCost, type StatKey } from "./skills";
 import { ACHIEVEMENT_IDS } from "./achievements";
 import { makeShopStock, POTION_IDS } from "./potions";
+import { emptyWallCounts, isWallId, type WallCounts, type WallTypeId } from "./walls";
 import type { CipherPuzzle, GameStats, HackedComputerRecord, NetworkNode, NodeKind, PotionId, SaveData, ShopStock } from "./types";
 
 export const STORAGE_KEY = "nightwire-save-v2";
@@ -19,6 +20,7 @@ export const DEFAULT_SAVE: SaveData = {
   hackedComputers: [],
   activeComputers: [],
   potions: [],
+  walls: emptyWallCounts(),
   shop: makeShopStock(0),
   achievements: [],
   achCounters: {},
@@ -82,14 +84,22 @@ export function normalizeSaveData(value: unknown): SaveData {
     ? parsed.potions.filter((id): id is PotionId => POTION_IDS.includes(id as PotionId)).slice(0, 8)
     : [];
 
+  const walls: WallCounts = emptyWallCounts();
+  if (parsed.walls && typeof parsed.walls === "object") {
+    for (const key of Object.keys(walls) as Array<keyof WallCounts>) {
+      const value = (parsed.walls as Partial<WallCounts>)[key];
+      if (Number.isFinite(value)) walls[key] = Math.min(99, Math.max(0, Math.floor(Number(value))));
+    }
+  }
+
   let shop: ShopStock = makeShopStock(0);
   if (parsed.shop && typeof parsed.shop === "object") {
     const raw = parsed.shop as Partial<ShopStock>;
     const listings = Array.isArray(raw.listings)
       ? raw.listings
-        .filter((entry) => entry && POTION_IDS.includes(entry.id as PotionId) && Number.isFinite(entry.count))
-        .map((entry) => ({ id: entry.id as PotionId, count: Math.min(5, Math.max(1, Math.floor(Number(entry.count)))) }))
-        .slice(0, 6)
+        .filter((entry) => entry && (POTION_IDS.includes(entry.id as PotionId) || isWallId(String(entry.id))) && Number.isFinite(entry.count))
+        .map((entry) => ({ id: entry.id as PotionId | WallTypeId, count: Math.min(5, Math.max(1, Math.floor(Number(entry.count)))) }))
+        .slice(0, 8)
       : [];
     shop = {
       listings,
@@ -120,6 +130,7 @@ export function normalizeSaveData(value: unknown): SaveData {
     hackedComputers,
     activeComputers,
     potions,
+    walls,
     shop,
     achievements,
     achCounters,

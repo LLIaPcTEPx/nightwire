@@ -13,6 +13,7 @@ import {
   type IconKey,
 } from "../game/skills";
 import { POTIONS, formatMmSs } from "../game/potions";
+import { WALL_TYPES, type WallCounts, type WallTypeId } from "../game/walls";
 import { formatEffect, type StatKeyLike } from "../game/skillFormat";
 import { effectLabel, moduleDetail, moduleName, skillDetail, skillName, t, type Lang } from "../game/i18n";
 import type { GameStats as Stats, PotionId, ShopStock } from "../game/types";
@@ -29,11 +30,14 @@ interface SkillTreeProps {
   lang: Lang;
   /** Persistent potion inventory (one potion = one slot). */
   potions: PotionId[];
+  /** Owned deployable walls, stacked per type. */
+  walls: WallCounts;
   /** Merchant stock — rerolled every 5 minutes by the app. */
   shop: ShopStock;
   onBuySkill: (id: string) => void;
   onBuyModule: (id: string) => void;
   onBuyPotion: (id: PotionId) => void;
+  onBuyWall: (id: WallTypeId) => void;
   onClose: () => void;
 }
 
@@ -74,11 +78,13 @@ export default function SkillTree({
   modules,
   stats,
   potions,
+  walls,
   shop,
   lang,
   onBuySkill,
   onBuyModule,
   onBuyPotion,
+  onBuyWall,
   onClose,
 }: SkillTreeProps) {
   const [tab, setTab] = useState<"skills" | "modules" | "shop">("skills");
@@ -514,6 +520,46 @@ export default function SkillTree({
                           : !affordable
                             ? t(lang, "shop.noCredits")
                             : <><i>$</i>{def.price}</>}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+            <div className="module-intro shop-walls-head">
+              <div>
+                <span className="module-eyebrow"><i /> {t(lang, "shop.wallsSeal")}</span>
+                <h2>{t(lang, "shop.wallsTitle")}<span className="accent-dot">.</span></h2>
+                <p>{t(lang, "shop.wallsDesc")}</p>
+              </div>
+            </div>
+            <div className="shop-grid">
+              {WALL_TYPES.map((wall, index) => {
+                const listing = shop.listings.find((entry) => entry.id === wall.id);
+                const count = listing?.count ?? 0;
+                const owned = walls[wall.id];
+                const affordable = credits >= wall.price;
+                return (
+                  <article key={wall.id} className={`shop-card wall-card wall-${wall.id} ${count <= 0 ? "is-out" : ""}`} style={{ animationDelay: `${index * 0.05}s` }}>
+                    <span className="shop-flask wall-glyph" style={{ "--potion-color": wall.color } as CSSProperties} />
+                    <div className="shop-info">
+                      <h3>{t(lang, wall.nameKey)}</h3>
+                      <p>{t(lang, wall.descKey)}</p>
+                      <div className="shop-meta">
+                        <span>{t(lang, "shop.wallHp")}: {wall.hp}</span>
+                        <span className={`shop-count ${count > 0 ? "has-stock" : ""}`}>{count > 0 ? `${t(lang, "shop.inStock")} ×${count}` : t(lang, "shop.outOfStock")}</span>
+                        <span className="shop-count has-stock">{t(lang, "shop.wallOwned")}: ×{owned}</span>
+                      </div>
+                    </div>
+                    <button
+                      className="module-buy"
+                      disabled={count <= 0 || !affordable}
+                      onClick={() => onBuyWall(wall.id)}
+                    >
+                      {count <= 0
+                        ? t(lang, "shop.outOfStock")
+                        : !affordable
+                          ? t(lang, "shop.noCredits")
+                          : <><i>$</i>{wall.price}</>}
                     </button>
                   </article>
                 );

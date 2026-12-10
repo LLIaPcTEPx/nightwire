@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { WALL_IDS } from "./walls";
 import type { PotionEffects, PotionId, ShopListing, ShopStock } from "./types";
 
 /**
@@ -71,7 +72,8 @@ function rollBundleCount(): number {
   return 5;
 }
 
-/** Reroll the merchant shelf. Strength is rarest, speed is almost always there. */
+/** Reroll the merchant shelf. Strength is rarest, speed is almost always there.
+ *  Walls are staple goods: each type usually shows up in small bundles. */
 export function rollShopStock(): ShopListing[] {
   const listings: ShopListing[] = [];
   for (const id of POTION_IDS) {
@@ -80,8 +82,14 @@ export function rollShopStock(): ShopListing[] {
       listings.push({ id, count: rollBundleCount() });
     }
   }
+  for (const id of WALL_IDS) {
+    if (Math.random() <= 0.66) {
+      listings.push({ id, count: 1 + Math.floor(Math.random() * 3) });
+    }
+  }
   if (listings.length === 0) {
     listings.push({ id: "speed", count: 1 });
+    listings.push({ id: "light", count: 1 });
   }
   return listings;
 }

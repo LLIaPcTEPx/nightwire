@@ -16,14 +16,17 @@ import { loadLang, saveLang, skillName, t, type Lang } from "./game/i18n";
 import {
   loadFontChoice,
   loadGraphics,
+  loadScales,
   loadShowFps,
   loadTextScale,
   saveFontChoice,
   saveGraphics,
+  saveScales,
   saveShowFps,
   saveTextScale,
   type FontChoice,
   type GraphicsLevel,
+  type ScaleSettings,
   type TextScale,
 } from "./game/settings";
 import Settings from "./components/Settings";
@@ -33,8 +36,22 @@ import LeaderboardPanel from "./components/LeaderboardPanel";
 import EndlessMode from "./components/EndlessMode";
 import { checkServer, fetchProgress, loadSession, pushProgress, type AccountSession } from "./game/accounts";
 import { POTIONS, refreshShopStock, usePotionEffects } from "./game/potions";
+import { WALL_MAP, type WallTypeId } from "./game/walls";
+import {
+  loadCustomLevels,
+  loadCustomMonsters,
+  registerAllCustomEnemies,
+  resolveLevel,
+  saveCustomLevels,
+  saveCustomMonsters,
+  type CustomLevel,
+  type CustomMonster,
+  type LevelPlay,
+} from "./game/editor";
+import LevelEditor from "./components/LevelEditor";
+import MonsterEditor from "./components/MonsterEditor";
 import { useAppShell } from "./appShell";
-import type { ActivityEvent, HackedComputerRecord, NetworkNode, PotionId, SaveData } from "./game/types";
+import type { ActivityEvent, GameStats, HackedComputerRecord, NetworkNode, PotionId, SaveData } from "./game/types";
 
 function createEvent(message: string, tone: ActivityEvent["tone"] = "neutral"): ActivityEvent {
   return {
@@ -423,6 +440,15 @@ function App() {
   const [graphics, setGraphics] = useState<GraphicsLevel>(() => loadGraphics());
   const switchGraphics = (next: GraphicsLevel) => { setGraphics(next); saveGraphics(next); };
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Level & monster editors (custom content lives in localStorage).
+  const [editorOpen, setEditorOpen] = useState<"none" | "levels" | "monsters">("none");
+  const [customMonsters, setCustomMonsters] = useState<CustomMonster[]>(() => {
+    const list = loadCustomMonsters();
+    registerAllCustomEnemies(list);
+    return list;
+  });
+  const [customLevels, setCustomLevels] = useState<CustomLevel[]>(() => loadCustomLevels());
+  const [editorPlay, setEditorPlay] = useState<{ target: NetworkNode; play: LevelPlay; stats: GameStats } | null>(null);
   const [showFps, setShowFps] = useState<boolean>(() => loadShowFps());
   const switchShowFps = (value: boolean) => { setShowFps(value); saveShowFps(value); };
   const [session, setSession] = useState<AccountSession | null>(() => loadSession());
@@ -449,13 +475,30 @@ function App() {
   // Interface preferences.
   const [textScale, setTextScale] = useState<TextScale>(() => loadTextScale());
   const [fontChoice, setFontChoice] = useState<FontChoice>(() => loadFontChoice());
+  const [scales, setScales] = useState<ScaleSettings>(() => loadScales());
   const switchTextScale = (next: TextScale) => { setTextScale(next); saveTextScale(next); };
   const switchFont = (next: FontChoice) => { setFontChoice(next); saveFontChoice(next); };
+  const switchScales = (next: ScaleSettings) => {
+    setScales(next);
+    saveScales(next);
+    const root = document.documentElement;
+    root.style.setProperty("--button-scale", String(next.buttonScale));
+    root.style.setProperty("--ui-scale", String(next.uiScale));
+    root.style.setProperty("--hud-scale", String(next.hudScale));
+  };
 
   useEffect(() => {
     document.documentElement.dataset.textScale = textScale;
     document.documentElement.dataset.font = fontChoice;
   }, [textScale, fontChoice]);
+
+  // Re-apply slider values after reload (state initializer alone does not touch the DOM).
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--button-scale", String(scales.buttonScale));
+    root.style.setProperty("--ui-scale", String(scales.uiScale));
+    root.style.setProperty("--hud-scale", String(scales.hudScale));
+  }, []);
 
   useEffect(() => { void checkServer().then(setCloudReady); }, []);
 
@@ -900,6 +943,65 @@ function App() {
     bumpAch("buys");
   }
 
+  /** Buy a deployable wall from the merchant (stacks per type). */
+  function buyWall(id: WallTypeId) {
+    const def = WALL_MAP[id];
+    const listing = save.shop.listings.find((entry) => entry.id === id);
+    if (!listing || listing.count <= 0) return;
+    if (save.credits < def.price) {
+      setToast(t(lang, "toast.noCredits"));
+      return;
+    }
+    setSave((current) => ({
+      ...current,
+      credits: current.credits - def.price,
+      walls: { ...current.walls, [id]: Math.min(99, (current.walls[id] ?? 0) + 1) },
+      shop: {
+        ...current.shop,
+        listings: current.shop.listings
+          .map((entry) => entry.id === id ? { ...entry, count: entry.count - 1 } : entry)
+          .filter((entry) => entry.count > 0),
+      },
+    }));
+    recordEvent(t(lang, "shop.bought", { name: t(lang, def.nameKey), price: def.price }), "good");
+    setToast(t(lang, "shop.bought", { name: t(lang, def.nameKey), price: def.price }));
+    bumpAch("buys");
+  }
+
+  /** Editor sandbox: run a custom level in the Arena with its own rules. */
+  function playCustomLevel(level: CustomLevel) {
+    const play = resolveLevel(level, customMonsters);
+    const target: NetworkNode = {
+      id: `editor-${level.id}`,
+      hostname: level.name || "CUSTOM",
+      level: 1,
+      kind: "workstation",
+      enemyCount: Math.max(1, play.monsters.length),
+      reward: 0,
+      unlocked: true,
+      mapX: 0,
+      mapY: 0,
+    };
+    const testStats: GameStats = {
+      ...stats,
+      maxHealth: level.player.hp,
+      damage: level.player.damage,
+      moveSpeed: level.player.speed,
+    };
+    setEditorOpen("none");
+    setEditorPlay({ target, play, stats: testStats });
+  }
+
+  function updateCustomMonsters(list: CustomMonster[]) {
+    setCustomMonsters(list);
+    saveCustomMonsters(list);
+  }
+
+  function updateCustomLevels(list: CustomLevel[]) {
+    setCustomLevels(list);
+    saveCustomLevels(list);
+  }
+
   const finishMission = useCallback((won: boolean, combatDurationMs = 0, spoils: Spoils = { xp: 0, money: 0 }) => {
     if (won && activeTarget) {
       const baseReward = Math.round(activeTarget.reward * stats.rewardMultiplier);
@@ -1305,6 +1407,13 @@ function App() {
           potionSlots={stats.inventorySlots}
           potionEffects={potionRuntime.effects}
           onPotionUse={drinkPotionSlot}
+          walls={save.walls}
+          onWallUse={(id) => {
+            setSave((current) => ({
+              ...current,
+              walls: { ...current.walls, [id]: Math.max(0, (current.walls[id] ?? 0) - 1) },
+            }));
+          }}
           onSkillPickup={awardBonusSkill}
           onSkillNotice={(notice) => setToast(`${notice.name} · ${notice.detail}`)}
           onGameEvent={handleGameEvent}
@@ -1329,12 +1438,60 @@ function App() {
           showFps={showFps}
           textScale={textScale}
           fontChoice={fontChoice}
+          scales={scales}
           onLang={switchLang}
           onGraphics={switchGraphics}
           onShowFps={switchShowFps}
           onTextScale={switchTextScale}
           onFont={switchFont}
+          onScales={switchScales}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {editorOpen === "levels" && (
+        <LevelEditor
+          lang={lang}
+          levels={customLevels}
+          monsters={customMonsters}
+          onChangeLevels={updateCustomLevels}
+          onPlay={playCustomLevel}
+          onOpenMonsterEditor={() => setEditorOpen("monsters")}
+          onClose={() => setEditorOpen("none")}
+        />
+      )}
+
+      {editorOpen === "monsters" && (
+        <MonsterEditor
+          lang={lang}
+          monsters={customMonsters}
+          onChange={updateCustomMonsters}
+          onClose={() => setEditorOpen("levels")}
+        />
+      )}
+
+      {editorPlay && (
+        <Arena
+          key={editorPlay.target.id}
+          target={editorPlay.target}
+          nickname={save.nickname || "TEST"}
+          stats={editorPlay.stats}
+          reward={0}
+          level={1}
+          xp={0}
+          xpRequired={100}
+          lang={lang}
+          graphics={graphics}
+          ownedSkills={ownedSkills}
+          potions={save.potions}
+          potionSlots={stats.inventorySlots}
+          potionEffects={potionRuntime.effects}
+          onPotionUse={drinkPotionSlot}
+          walls={save.walls}
+          customLevel={editorPlay.play}
+          onFinish={() => setEditorPlay(null)}
+          onAbandon={() => setEditorPlay(null)}
+          onMenu={() => setEditorPlay(null)}
         />
       )}
 
@@ -1351,11 +1508,13 @@ function App() {
           modules={save.modules}
           stats={stats}
           potions={save.potions}
+          walls={save.walls}
           shop={save.shop}
           lang={lang}
           onBuySkill={purchaseSkill}
           onBuyModule={purchaseModule}
           onBuyPotion={buyPotion}
+          onBuyWall={buyWall}
           onClose={() => setSkillsOpen(false)}
         />
       )}
@@ -1446,6 +1605,7 @@ function App() {
                       <b>72 MB</b>
                     </a>
                   )}
+                  <button className="menu-screen-button" onClick={() => setEditorOpen("levels")} type="button">{t(lang, "editor.menuButton")}</button>
                   <button className="menu-screen-button" onClick={toggleFullscreen} type="button">{t(lang, "menu.fullscreen")}</button>
                 </div>
 

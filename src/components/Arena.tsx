@@ -7,6 +7,9 @@ import { enemyName, enemySubtitle, popupPhrase, skillDetail, skillName, t, type 
 import { GLYPHS, SKILL_MAP } from "../game/skills";
 import { DRINK_ANIM_MS, POTIONS, formatMmSs, rollChestPotion } from "../game/potions";
 import PopupStorm, { type PopupWindow } from "./PopupStorm";
+import TouchJoystick from "./TouchJoystick";
+import { WALL_MAP, pushOutOfWalls, wallAtPoint, wallPlacement, type CombatWall, type WallCounts, type WallTypeId } from "../game/walls";
+import type { LevelPlay } from "../game/editor";
 import type { GameStats, NetworkNode, PotionEffects, PotionId } from "../game/types";
 
 export interface Spoils {
@@ -43,6 +46,12 @@ interface ArenaProps {
   potionEffects?: PotionEffects;
   /** Drink a potion from slot `index`: animation first, effect after. */
   onPotionUse?: (index: number) => void;
+  /** Owned deployable walls (consumed on placement; not used in endless mode). */
+  walls?: WallCounts;
+  /** A wall charge was deployed in combat. */
+  onWallUse?: (id: WallTypeId) => void;
+  /** Editor sandbox: play a custom level with its own spawn, stats and cover. */
+  customLevel?: LevelPlay;
   /** A chest potion was picked up (endless run inventory). */
   onPotionPickup?: (id: PotionId) => void;
   onSkillPickup?: (skillId: string) => void;
@@ -170,6 +179,7 @@ interface CombatState {
   loot: Loot[];
   chest: Chest;
   spikes: Spike[];
+  walls: CombatWall[];
   nextSpikeAt: number;
   particles: Particle[];
   collectedXp: number;
@@ -190,6 +200,11 @@ interface InputState {
   dashQueued: boolean;
   /** Touch fire button: the game auto-aims at the nearest enemy while held. */
   autoAim: boolean;
+  /** Virtual joystick vector (-1..1 per axis, deadzoned); wins over the keys. */
+  moveX: number;
+  moveY: number;
+  /** Wall deploy request (Z/X/C keys or the wall buttons); consumed by the tick. */
+  wallQueued: WallTypeId | null;
 }
 
 interface HudState {
@@ -259,23 +274,51 @@ function scaleEnemy(variant: EnemyVariant, level: number, bossSlot = false): Omi
   };
 }
 
-function spawnCombat(target: NetworkNode, stats: GameStats, ownedSkills: string[], endlessMode: boolean): CombatState {
+function spawnCombat(target: NetworkNode, stats: GameStats, ownedSkills: string[], endlessMode: boolean, customLevel?: LevelPlay | null): CombatState {
   const level = target.level;
   const bosses = target.kind === "boss" ? (level >= 45 ? 2 : 1) : 0;
   const minions = clamp(Math.max(2, target.enemyCount - bosses), 2, 26);
   const eliteChance = Math.min(0.3, 0.06 + level * 0.008) + (target.kind === "encrypted" ? 0.08 : 0);
   const plans = rollEncounter(level, minions, bosses, eliteChance);
-  const enemies: Enemy[] = plans.map((plan, index) => {
-    const angle = (Math.PI * 2 * index) / plans.length + random(-0.22, 0.22);
-    const distance = plan.bossSlot ? 240 + index * 70 : 130 + (index % 5) * 58 + random(0, 40);
-    return {
-      ...scaleEnemy(plan.variant, level, plan.bossSlot),
-      id: index,
-      x: clamp(WORLD_WIDTH / 2 + Math.cos(angle) * distance, 90, WORLD_WIDTH - 90),
-      y: clamp(WORLD_HEIGHT / 2 + Math.sin(angle) * distance, 90, WORLD_HEIGHT - 90),
-      phase: random(0, Math.PI * 2),
-    };
-  });
+  // Custom editor levels place raw (unscaled) monsters exactly where the
+  // designer dropped them; regular nodes scale the rolled encounter by level.
+  const enemies: Enemy[] = customLevel
+    ? customLevel.monsters.map((entry, index) => {
+        const variant = entry.variant;
+        return {
+          variant,
+          hp: variant.hp,
+          maxHp: variant.hp,
+          speed: variant.speed,
+          damage: variant.damage,
+          radius: variant.radius,
+          fireIn: random(0.8, 1.8),
+          angle: 0,
+          flash: 0,
+          touchIn: 0,
+          spiral: 0,
+          summonIn: variant.summon ? 6 : Number.POSITIVE_INFINITY,
+          enraged: false,
+          wave1Fired: false,
+          wave2Fired: false,
+          knifeHit: false,
+          id: index,
+          x: entry.x,
+          y: entry.y,
+          phase: random(0, Math.PI * 2),
+        };
+      })
+    : plans.map((plan, index) => {
+      const angle = (Math.PI * 2 * index) / plans.length + random(-0.22, 0.22);
+      const distance = plan.bossSlot ? 240 + index * 70 : 130 + (index % 5) * 58 + random(0, 40);
+      return {
+        ...scaleEnemy(plan.variant, level, plan.bossSlot),
+        id: index,
+        x: clamp(WORLD_WIDTH / 2 + Math.cos(angle) * distance, 90, WORLD_WIDTH - 90),
+        y: clamp(WORLD_HEIGHT / 2 + Math.sin(angle) * distance, 90, WORLD_HEIGHT - 90),
+        phase: random(0, Math.PI * 2),
+      };
+    });
 
   const chestAngle = random(0, Math.PI * 2);
   // The chest spawns far away — the golden guide line is your map to it.
@@ -289,13 +332,13 @@ function spawnCombat(target: NetworkNode, stats: GameStats, ownedSkills: string[
     : undefined;
 
   return {
-    playerX: WORLD_WIDTH / 2,
-    playerY: WORLD_HEIGHT / 2,
-    spawnX: WORLD_WIDTH / 2,
-    spawnY: WORLD_HEIGHT / 2,
+    playerX: customLevel?.player.x ?? WORLD_WIDTH / 2,
+    playerY: customLevel?.player.y ?? WORLD_HEIGHT / 2,
+    spawnX: customLevel?.player.x ?? WORLD_WIDTH / 2,
+    spawnY: customLevel?.player.y ?? WORLD_HEIGHT / 2,
     driftX: 0,
     driftY: 0,
-    hp: stats.maxHealth,
+    hp: customLevel?.player.hp ?? stats.maxHealth,
     angle: 0,
     fireIn: 0,
     hurtIn: 0,
@@ -322,6 +365,9 @@ function spawnCombat(target: NetworkNode, stats: GameStats, ownedSkills: string[
       potionId: chestPotion ?? undefined,
     },
     spikes: [],
+    walls: customLevel
+      ? customLevel.walls.map((wall) => ({ ...wall, hp: WALL_MAP[wall.type].hp, maxHp: WALL_MAP[wall.type].hp }))
+      : [],
     nextSpikeAt: 6,
     particles: [],
     collectedXp: 0,
@@ -909,6 +955,48 @@ function drawScene(ctx: CanvasRenderingContext2D, game: CombatState, width: numb
     ctx.restore();
   }
 
+  // Deployed cover walls: slab + health bar.
+  for (const wall of game.walls) {
+    const position = screenPoint(wall.x, wall.y);
+    if (position.x < -160 || position.x > width + 160 || position.y < -160 || position.y > height + 160) continue;
+    const def = WALL_MAP[wall.type];
+    const ratio = Math.max(0, wall.hp / wall.maxHp);
+    ctx.save();
+    ctx.translate(position.x, position.y);
+    ctx.fillStyle = "rgba(6, 12, 14, .78)";
+    ctx.fillRect(-wall.w / 2 - 2, -wall.h / 2 - 2, wall.w + 4, wall.h + 4);
+    ctx.fillStyle = def.color;
+    ctx.globalAlpha = 0.2 + ratio * 0.32;
+    ctx.fillRect(-wall.w / 2, -wall.h / 2, wall.w, wall.h);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = def.color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-wall.w / 2, -wall.h / 2, wall.w, wall.h);
+    // Slab seams.
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1;
+    const seams = wall.w > wall.h ? wall.w : wall.h;
+    for (let s = -seams / 2 + 24; s < seams / 2; s += 30) {
+      ctx.beginPath();
+      if (wall.w > wall.h) {
+        ctx.moveTo(s, -wall.h / 2);
+        ctx.lineTo(s, wall.h / 2);
+      } else {
+        ctx.moveTo(-wall.w / 2, s);
+        ctx.lineTo(wall.w / 2, s);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // HP bar above the slab.
+    const barW = Math.max(wall.w, 40);
+    ctx.fillStyle = "rgba(0, 0, 0, .55)";
+    ctx.fillRect(-barW / 2, -wall.h / 2 - 9, barW, 4);
+    ctx.fillStyle = ratio > 0.45 ? def.color : "#ff6875";
+    ctx.fillRect(-barW / 2, -wall.h / 2 - 9, barW * ratio, 4);
+    ctx.restore();
+  }
+
   for (const enemy of game.enemies) {
     const position = screenPoint(enemy.x, enemy.y);
     if (position.x < -120 || position.x > width + 120 || position.y < -120 || position.y > height + 120) continue;
@@ -1206,15 +1294,23 @@ function strikeChest(game: CombatState) {
 /** Live quality settings for the render helpers (one arena is active at a time). */
 let Q: GraphicsConfig = graphicsConfig("high");
 
-export default function Arena({ target, nickname, stats, reward, level, xp, xpRequired, lang, graphics, ownedSkills, endlessMode = false, potions, potionSlots = 0, potionEffects, onPotionUse, onPotionPickup, onSkillPickup, onSkillNotice, onGameEvent, onFinish, onAbandon, onMenu, cipherTimeMs = 0 }: ArenaProps) {
+export default function Arena({ target, nickname, stats, reward, level, xp, xpRequired, lang, graphics, ownedSkills, endlessMode = false, potions, potionSlots = 0, potionEffects, onPotionUse, walls, onWallUse, customLevel, onPotionPickup, onSkillPickup, onSkillNotice, onGameEvent, onFinish, onAbandon, onMenu, cipherTimeMs = 0 }: ArenaProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const inputRef = useRef<InputState>({ keys: new Set(), pointerKeys: new Set(), mouseX: 0, mouseY: 0, firing: false, dashQueued: false, autoAim: false });
+  const inputRef = useRef<InputState>({ keys: new Set(), pointerKeys: new Set(), mouseX: 0, mouseY: 0, firing: false, dashQueued: false, autoAim: false, moveX: 0, moveY: 0, wallQueued: null });
   const statsRef = useRef(stats);
   statsRef.current = stats;
   const effectsRef = useRef<PotionEffects>(potionEffects ?? { strength: 0, speed: 0, regen: 0 });
   effectsRef.current = potionEffects ?? { strength: 0, speed: 0, regen: 0 };
   const potionsRef = useRef(potions);
   potionsRef.current = potions;
+  const wallsRef = useRef(walls);
+  wallsRef.current = walls;
+  const wallUseRef = useRef(onWallUse);
+  wallUseRef.current = onWallUse;
+  const endlessRef = useRef(endlessMode);
+  endlessRef.current = endlessMode;
+  const customLevelRef = useRef(customLevel);
+  customLevelRef.current = customLevel;
   const potionUseRef = useRef(onPotionUse);
   potionUseRef.current = onPotionUse;
   const potionPickupRef = useRef(onPotionPickup);
@@ -1299,6 +1395,8 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
     input.keys.clear();
     input.pointerKeys.clear();
     input.firing = false;
+    input.moveX = 0;
+    input.moveY = 0;
     Q = graphicsConfig(graphics);
 
     // Scale every canvas glow in one place: at 0 strength shadows cost nothing.
@@ -1308,7 +1406,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
       set(value: number) { this.__blur = value * Q.shadowStrength; },
     });
 
-    const game = spawnCombat(target, statsRef.current, ownedSkillsRef.current, endlessMode);
+    const game = spawnCombat(target, statsRef.current, ownedSkillsRef.current, endlessMode, customLevelRef.current);
     /** Endless level 16+: the red sector with spike anomalies. */
     const furyMode = endlessMode && target.level > 15;
     let width = 0;
@@ -1379,6 +1477,15 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
         setPaused((current) => !current);
         return;
       }
+      // Wall deploy hotkeys: Z / X / C drop light / shield / steel cover.
+      if (event.code === "KeyZ" || event.code === "KeyX" || event.code === "KeyC") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!pausedRef.current) {
+          input.wallQueued = event.code === "KeyZ" ? "light" : event.code === "KeyX" ? "shield" : "steel";
+        }
+        return;
+      }
       // Potion belt hotkeys: 1…n drinks the matching inventory slot.
       const digit = /^Digit([1-9])$/.exec(event.code);
       if (digit) {
@@ -1395,7 +1502,7 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
       const direction = movementDirection(event);
       if (direction) input.keys.delete(direction);
     };
-    const releaseKeys = () => { input.keys.clear(); input.pointerKeys.clear(); input.firing = false; input.autoAim = false; };
+    const releaseKeys = () => { input.keys.clear(); input.pointerKeys.clear(); input.firing = false; input.autoAim = false; input.moveX = 0; input.moveY = 0; };
 
     const addExplosion = (x: number, y: number, color: string, amount: number, scale = 1) => {
       const count = Math.max(1, Math.round(amount * Q.particles));
@@ -1489,8 +1596,12 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
         const speedMult = potionEff.speed > 0 ? 1.5 : 1;
         const bonusRegen = potionEff.regen > 0 ? 5 : 0;
         const held = (direction: MoveDir) => input.keys.has(direction) || input.pointerKeys.has(direction);
-        const moveX = Number(held("right")) - Number(held("left"));
-        const moveY = Number(held("down")) - Number(held("up"));
+        let moveX = Number(held("right")) - Number(held("left"));
+        let moveY = Number(held("down")) - Number(held("up"));
+        if (Math.abs(input.moveX) > 0.01 || Math.abs(input.moveY) > 0.01) {
+          moveX = input.moveX;
+          moveY = input.moveY;
+        }
         const moveLength = Math.hypot(moveX, moveY);
         game.dashIn = Math.max(0, game.dashIn - dt);
 
@@ -1511,6 +1622,23 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
             game.invulnerability = Math.max(game.invulnerability, 0.3);
             for (const enemy of game.enemies) enemy.knifeHit = false;
             addExplosion(game.playerX, game.playerY, "#9dffe6", 10, 0.6);
+          }
+        }
+
+        // Wall deploy request (Z/X/C or the wall buttons). Cover never appears
+        // in endless mode; every slab consumes one bought charge except inside
+        // the editor sandbox where walls are free for testing.
+        if (input.wallQueued) {
+          const wallId = input.wallQueued;
+          input.wallQueued = null;
+          const sandbox = !!customLevelRef.current;
+          const owned = wallsRef.current?.[wallId] ?? 0;
+          if (!endlessRef.current && (sandbox || owned > 0) && !game.finished) {
+            const def = WALL_MAP[wallId];
+            const spot = wallPlacement(game.playerX, game.playerY, game.angle, wallId, WORLD_WIDTH, WORLD_HEIGHT);
+            game.walls.push({ ...spot, hp: def.hp, maxHp: def.hp, type: wallId });
+            if (!sandbox) wallUseRef.current?.(wallId);
+            addExplosion(spot.x, spot.y, def.color, 8, 0.5);
           }
         }
 
@@ -1638,6 +1766,13 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
             addExplosion(game.playerX, game.playerY, "#ff6875", 9, 0.55);
           }
 
+          // Walls shove monsters back out — they cannot cross the slab.
+          if (game.walls.length > 0) {
+            const pushed = pushOutOfWalls(enemy.x, enemy.y, enemy.radius, game.walls);
+            enemy.x = pushed.x;
+            enemy.y = pushed.y;
+          }
+
           if (variant.pattern !== "none" && distance < Math.max(width, height) * 0.9 && enemy.fireIn <= 0) {
             fireEnemyVolley(game, enemy, game.playerX, game.playerY);
             enemy.fireIn = variant.fireInterval * (enemy.enraged ? 0.55 : 1) * random(0.88, 1.12);
@@ -1666,6 +1801,13 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
           bullet.y += bullet.vy * dt;
           bullet.life -= dt;
           if (bullet.hostile) {
+            const wallHit = game.walls.length > 0 ? wallAtPoint(bullet.x, bullet.y, bullet.radius, game.walls) : null;
+            if (wallHit) {
+              wallHit.hp -= bullet.damage;
+              bullet.life = 0;
+              game.particles.push(makeParticle(bullet.x, bullet.y, WALL_MAP[wallHit.type].color, 1, 0.5, `-${Math.round(bullet.damage)}`));
+              continue;
+            }
             if (Math.hypot(bullet.x - game.playerX, bullet.y - game.playerY) < 17 + bullet.radius && game.invulnerability <= 0) {
               game.hp = Math.max(0, game.hp - bullet.damage * (1 - liveStats.damageReduction));
               game.invulnerability = 0.34;
@@ -1734,6 +1876,9 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
 
         game.bullets = game.bullets.filter((bullet) => bullet.life > 0);
         game.enemies = game.enemies.filter((enemy) => enemy.hp > 0);
+        // Walls decay slowly on their own and vanish when their HP runs out.
+        for (const wall of game.walls) wall.hp -= WALL_MAP[wall.type].decayPerSecond * dt;
+        game.walls = game.walls.filter((wall) => wall.hp > 0);
         for (const particle of game.particles) {
           particle.x += particle.vx * dt;
           particle.y += particle.vy * dt;
@@ -2089,27 +2234,40 @@ export default function Arena({ target, nickname, stats, reward, level, xp, xpRe
         </button>
       )}
 
-      <div className="combat-dpad" aria-label="Экранное управление">
-        {(["up", "left", "right", "down"] as const).map((direction) => (
-          <button
-            key={direction}
-            type="button"
-            className={held.has(direction) ? "is-held" : ""}
-            aria-label={direction === "up" ? "Вверх" : direction === "left" ? "Влево" : direction === "right" ? "Вправо" : "Вниз"}
-            onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) => {
-              event.preventDefault();
-              event.currentTarget.setPointerCapture(event.pointerId);
-              inputRef.current.pointerKeys.add(direction);
-              setHud((current) => ({ ...current, pressed: ["up", "down", "left", "right"].filter((item) => inputRef.current.keys.has(item) || inputRef.current.pointerKeys.has(item)).join(",") }));
-            }}
-            onPointerUp={() => inputRef.current.pointerKeys.delete(direction)}
-            onPointerCancel={() => inputRef.current.pointerKeys.delete(direction)}
-            onLostPointerCapture={() => inputRef.current.pointerKeys.delete(direction)}
-          >
-            {direction === "up" ? "▲" : direction === "left" ? "◀" : direction === "right" ? "▶" : "▼"}
-          </button>
-        ))}
-      </div>
+      {!endlessMode && (walls || customLevel) && (
+        <div className="wall-buttons" aria-label={t(lang, "shop.wallsTitle")}>
+          {(["light", "shield", "steel"] as const).map((id, index) => {
+            const def = WALL_MAP[id];
+            const sandbox = !!customLevel;
+            const count = walls?.[id] ?? 0;
+            return (
+              <button
+                key={id}
+                type="button"
+                className={!sandbox && count <= 0 ? "is-empty" : ""}
+                disabled={paused || result !== null || (!sandbox && count <= 0)}
+                title={t(lang, def.nameKey)}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  inputRef.current.wallQueued = id;
+                }}
+              >
+                <i style={{ background: def.color }} />
+                <span>{["Z", "X", "C"][index]}</span>
+                <small>{sandbox ? "∞" : `×${count}`}</small>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <TouchJoystick
+        label={t(lang, "combat.joystick")}
+        onChange={(x, y) => {
+          inputRef.current.moveX = x;
+          inputRef.current.moveY = y;
+        }}
+      />
 
       {paused && result === null && (
         <div className="arena-pause-backdrop">

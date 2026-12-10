@@ -597,6 +597,51 @@ const S: Dict = {
   "settings.sizeLarge": ["LARGE", "БОЛЬШОЙ"],
   "settings.font": ["FONT", "ШРИФТ"],
   "settings.fontDesc": ["Changes the typeface of the interface.", "Меняет шрифт интерфейса."],
+  "settings.scales": ["SIZES & SCALE", "РАЗМЕРЫ И МАСШТАБ"],
+  "settings.scaleButtons": ["Button size", "Размер кнопок"],
+  "settings.scaleUi": ["Interface size", "Размер интерфейса"],
+  "settings.scaleHud": ["Combat HUD size", "Размер HUD боя"],
+  "settings.scalesDesc": ["Sliders apply instantly and are saved automatically.", "Ползунки применяются сразу и сохраняются автоматически."],
+  "shop.wallsSeal": ["FORTIFICATION", "УКРЕПЛЕНИЯ"],
+  "shop.wallsTitle": ["Deployable walls", "Стены"],
+  "shop.wallsDesc": ["Cover that blocks monsters and hostile fire, but lets your shots through. Deploy in combat with Z / X / C or the wall buttons.", "Укрытие, которое блокирует монстров и враждебный огонь, но пропускает ваши выстрелы. Установка в бою — Z / X / C или кнопки стен."],
+  "shop.wallHp": ["HP", "ПРОЧНОСТЬ"],
+  "shop.wallOwned": ["YOURS", "КУПЛЕНО"],
+  "wall.light": ["Light barricade", "Лёгкий барьер"],
+  "wall.lightDesc": ["80 HP. Cheap cover for a quick retreat.", "80 HP. Дешёвое укрытие для быстрого отхода."],
+  "wall.shield": ["Shield wall", "Щитовая стена"],
+  "wall.shieldDesc": ["180 HP. Solid protection against volleys.", "180 HP. Надёжная защита от залпов."],
+  "wall.steel": ["Steel plate", "Стальная плита"],
+  "wall.steelDesc": ["320 HP. Holds the line against bosses.", "320 HP. Держит строй против боссов."],
+  "walls.deployed": ["WALL DEPLOYED", "СТЕНА УСТАНОВЛЕНА"],
+  "walls.empty": ["NO WALLS — BUY THEM IN THE SHOP", "СТЕН НЕТ — КУПИТЕ В МАГАЗИНЕ"],
+  "editor.menuButton": ["LEVEL EDITOR", "РЕДАКТОР УРОВНЕЙ"],
+  "editor.seal": ["LEVEL FORGE", "КОНСТРУКТОР УРОВНЕЙ"],
+  "editor.title": ["Level editor", "Редактор уровней"],
+  "editor.newLevel": ["New level", "Новый уровень"],
+  "editor.noLevels": ["No custom levels yet.", "Пока нет своих уровней."],
+  "editor.levelHint": ["Create a level: place monsters anywhere, set the player spawn and base stats, add walls — then test it instantly.", "Создайте уровень: расставьте монстров где угодно, задайте точку появления игрока и базовые характеристики, добавьте стены — и тестируйте сразу."],
+  "editor.openMonsterEditor": ["OPEN MONSTER EDITOR", "ОТКРЫТЬ РЕДАКТОР МОНСТРОВ"],
+  "editor.monsterSeal": ["BOT LAB", "ЛАБОРАТОРИЯ БОТОВ"],
+  "editor.monsterTitle": ["Monster editor", "Редактор монстров"],
+  "editor.newMonster": ["New monster", "Новый монстр"],
+  "editor.noMonsters": ["No custom monsters yet.", "Пока нет своих монстров."],
+  "editor.monsterHint": ["Build a monster: pick a base behaviour, then tune HP, damage, speed, size, color and more.", "Соберите монстра: выберите базовое поведение и настройте HP, урон, скорость, размер, цвет и другое."],
+  "editor.name": ["Name", "Имя"],
+  "editor.base": ["Base behaviour", "Базовое поведение"],
+  "editor.color": ["Color", "Цвет"],
+  "editor.save": ["SAVE", "СОХРАНИТЬ"],
+  "editor.cancel": ["BACK", "НАЗАД"],
+  "editor.play": ["TEST", "ТЕСТ"],
+  "editor.toolMonster": ["MONSTERS", "МОНСТРЫ"],
+  "editor.toolPlayer": ["SPAWN", "ИГРОК"],
+  "editor.toolWall": ["WALLS", "СТЕНЫ"],
+  "editor.toolErase": ["ERASE", "ЛАСТИК"],
+  "editor.pickMonster": ["Monster", "Монстр"],
+  "editor.wallType": ["Wall type", "Тип стены"],
+  "editor.wallH": ["HORIZONTAL", "ГОРИЗОНТАЛЬНАЯ"],
+  "editor.wallV": ["VERTICAL", "ВЕРТИКАЛЬНАЯ"],
+  "editor.savedNote": ["SAVED LOCALLY", "СОХРАНЕНО ЛОКАЛЬНО"],
   "settings.fontMono": ["MONO", "МОНО"],
   "settings.fontSystem": ["SYSTEM", "СИСТЕМНЫЙ"],
   "settings.fontSerif": ["SERIF", "АНТИКВА"],
@@ -660,6 +705,7 @@ const S: Dict = {
   // ── Touch controls ─────────────────────────────────────────────────────
   "combat.fire": ["FIRE", "ОГОНЬ"],
   "combat.autoAim": ["AUTO", "АВТО"],
+  "combat.joystick": ["Joystick", "Джойстик"],
 };
 
 function format(template: string, vars?: Record<string, string | number>): string {
@@ -809,10 +855,25 @@ export function moduleName(id: string, lang: Lang): string {
 export function moduleDetail(id: string, lang: Lang): string {
   return (MODULE_TEXT[id]?.detail ?? ["", ""])[lang === "ru" ? 1 : 0];
 }
+/** Runtime names for monsters built in the monster editor. */
+const CUSTOM_ENEMY_TEXT: Record<string, { name: string; subtitle: string }> = {};
+
+export function registerCustomEnemy(id: string, name: string, subtitle = ""): void {
+  CUSTOM_ENEMY_TEXT[id] = { name, subtitle };
+}
+
+export function clearCustomEnemies(): void {
+  for (const key of Object.keys(CUSTOM_ENEMY_TEXT)) delete CUSTOM_ENEMY_TEXT[key];
+}
+
 export function enemyName(id: string, lang: Lang): string {
+  const custom = CUSTOM_ENEMY_TEXT[id];
+  if (custom) return custom.name;
   return (ENEMY_TEXT[id]?.name ?? [id, id])[lang === "ru" ? 1 : 0];
 }
 export function enemySubtitle(id: string, lang: Lang): string {
+  const custom = CUSTOM_ENEMY_TEXT[id];
+  if (custom) return custom.subtitle;
   return (ENEMY_TEXT[id]?.subtitle ?? ["", ""])[lang === "ru" ? 1 : 0];
 }
 export function itemName(id: string, lang: Lang): string {

@@ -1,10 +1,12 @@
 import {
   FONT_ORDER,
+  SCALE_SLIDERS,
   TEXT_SCALE_ORDER,
   graphicsConfig,
   GRAPHICS_ORDER,
   type FontChoice,
   type GraphicsLevel,
+  type ScaleSettings,
   type TextScale,
 } from "../game/settings";
 import { LANGUAGES, t, type Lang } from "../game/i18n";
@@ -15,11 +17,13 @@ interface SettingsProps {
   showFps: boolean;
   textScale: TextScale;
   fontChoice: FontChoice;
+  scales: ScaleSettings;
   onLang: (lang: Lang) => void;
   onGraphics: (level: GraphicsLevel) => void;
   onShowFps: (value: boolean) => void;
   onTextScale: (scale: TextScale) => void;
   onFont: (font: FontChoice) => void;
+  onScales: (scales: ScaleSettings) => void;
   onClose: () => void;
 }
 
@@ -60,7 +64,13 @@ const SIZE_PREVIEW: Record<TextScale, string> = {
   large: "17px",
 };
 
-export default function Settings({ lang, graphics, showFps, textScale, fontChoice, onLang, onGraphics, onShowFps, onTextScale, onFont, onClose }: SettingsProps) {
+const SCALE_LABEL: Record<keyof ScaleSettings, string> = {
+  buttonScale: "settings.scaleButtons",
+  uiScale: "settings.scaleUi",
+  hudScale: "settings.scaleHud",
+};
+
+export default function Settings({ lang, graphics, showFps, textScale, fontChoice, scales, onLang, onGraphics, onShowFps, onTextScale, onFont, onScales, onClose }: SettingsProps) {
   const config = graphicsConfig(graphics);
 
   return (
@@ -179,6 +189,26 @@ export default function Settings({ lang, graphics, showFps, textScale, fontChoic
               <span style={{ fontFamily: `var(--mono)`, fontSize: SIZE_PREVIEW[textScale] }}>NIGHTWIRE // 0123456789 // АаБб 12:34</span>
             </div>
             <p className="settings-desc">{t(lang, "settings.fontDesc")}</p>
+          </section>
+
+          <section className="settings-group">
+            <div className="settings-group-label"><span className="settings-index">06</span>{t(lang, "settings.scales")}</div>
+            {SCALE_SLIDERS.map((slider) => (
+              <label key={slider.key} className="settings-slider-row">
+                <b>{t(lang, SCALE_LABEL[slider.key])}</b>
+                <input
+                  type="range"
+                  className="settings-range"
+                  min={slider.min}
+                  max={slider.max}
+                  step={slider.step}
+                  value={scales[slider.key]}
+                  onChange={(event) => onScales({ ...scales, [slider.key]: Number(event.target.value) })}
+                />
+                <output>×{scales[slider.key].toFixed(2)}</output>
+              </label>
+            ))}
+            <p className="settings-desc">{t(lang, "settings.scalesDesc")}</p>
           </section>
         </div>
 

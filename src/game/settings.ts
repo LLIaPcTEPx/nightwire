@@ -167,3 +167,57 @@ export function saveFontChoice(font: FontChoice): void {
     // Ignore storage failures.
   }
 }
+
+/**
+ * Continuous size sliders (0.75–1.5): buttons, general interface chrome and the
+ * in-combat HUD / touch controls. Each is a plain multiplier applied through a
+ * CSS custom property so a slider drag restyles everything instantly.
+ */
+export interface ScaleSettings {
+  buttonScale: number;
+  uiScale: number;
+  hudScale: number;
+}
+
+export const SCALE_SLIDERS: Array<{
+  key: keyof ScaleSettings;
+  min: number;
+  max: number;
+  step: number;
+}> = [
+  { key: "buttonScale", min: 0.75, max: 1.5, step: 0.05 },
+  { key: "uiScale", min: 0.85, max: 1.25, step: 0.05 },
+  { key: "hudScale", min: 0.75, max: 1.5, step: 0.05 },
+];
+
+const SCALE_KEY = "nightwire-scales";
+
+function clampScale(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(max, Math.max(min, value));
+}
+
+export function loadScales(): ScaleSettings {
+  try {
+    const raw = localStorage.getItem(SCALE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ScaleSettings>;
+      return {
+        buttonScale: clampScale(Number(parsed.buttonScale), 0.75, 1.5),
+        uiScale: clampScale(Number(parsed.uiScale), 0.85, 1.25),
+        hudScale: clampScale(Number(parsed.hudScale), 0.75, 1.5),
+      };
+    }
+  } catch {
+    // Defaults still apply.
+  }
+  return { buttonScale: 1, uiScale: 1, hudScale: 1 };
+}
+
+export function saveScales(scales: ScaleSettings): void {
+  try {
+    localStorage.setItem(SCALE_KEY, JSON.stringify(scales));
+  } catch {
+    // Ignore storage failures.
+  }
+}
